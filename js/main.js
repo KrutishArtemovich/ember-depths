@@ -3,11 +3,17 @@ import { AudioFX } from './audio.js';
 import { VIEW_W, VIEW_H } from './data.js';
 
 async function loadSprites() {
-  const res = await fetch('assets/sprites/manifest.json');
-  const names = await res.json();
-  const entries = await Promise.all(names.map(async (name) => {
+  let sources;
+  if (window.__EMBEDDED_SPRITES__) {
+    sources = Object.entries(window.__EMBEDDED_SPRITES__);
+  } else {
+    const res = await fetch('assets/sprites/manifest.json');
+    const names = await res.json();
+    sources = names.map((name) => [name, `assets/sprites/${name}.png`]);
+  }
+  const entries = await Promise.all(sources.map(async ([name, src]) => {
     const img = new Image();
-    img.src = `assets/sprites/${name}.png`;
+    img.src = src;
     await img.decode();
     return [name, img];
   }));

@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember Depths — офлайн-версия</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsElEQVR4nGNkwAJi1Rf8RxdbfDOBEZtaFEFsGgkZBOcga7YUtcHQePz1EayGMOLSbGSjDNdw7shdnIawINtiKWqDohEG4GJHUA1hYGBgYILZju5sjQAERrcE2dVM2GxC1wTjY3MdE4YIiYCgAfzmJBgAC+0bGxBiH08i+DB5ZIASjbhiAdkCWCxgjcbjr48wMEBjiVA6QHEBsitgLkEHeFMiNkNwAZx5gZBBuHIjxQAAJOdSc/3w8p0AAAAASUVORK5CYII=">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  background: #07080f;
+  color: #8a93b8;
+  font-family: "Courier New", monospace;
+}
+
+main {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+#wrap {
+  position: relative;
+  width: min(96vw, calc(96vh * 1.6));
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 0 60px rgba(90, 60, 180, 0.25), 0 0 0 2px #1c1f33;
+}
+
+#game {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  background: #0d0e1a;
+}
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #73eff7;
+  font-size: 18px;
+}
+
+footer {
+  font-size: 12px;
+  color: #4a5070;
+}
+
+footer a { color: #6a73a0; }
+
+</style>
+</head>
+<body>
+<main>
+  <div id="wrap">
+    <canvas id="game"></canvas>
+    <div id="loading">загрузка спрайтов...</div>
+  </div>
+  <footer>
+    Ember Depths · офлайн-сборка · всё нарисовано кодом ·
+    <a href="https://github.com/KrutishArtemovich/ember-depths">исходники</a>
+  </footer>
+</main>
+<script>
+window.__EMBEDDED_SPRITES__ = {"boss_golem": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAaCAYAAACtv5zzAAABRklEQVR4nNVVMW7DMAy8BnmBxyIfKNrRQLxnzejZfYNf0jdYs0av3hPAY4N8IOiYL6SDIYOmRIpt0qE3yaKoE3UnGvhjPGnB583bTYt/XT7VfABYa5vv9rWaPPS45UhW2ubbqhQTt1WJ3b7OVpkkCDgeRrjCw7Xnec61Z7jC43gYtVQbgSs8AKD5eJnnwjjE7iJorrIGWoxCFMgmss86KXJRTjRpvUS05ovpqYfeQ6qCxyTLzhpo1gxOom6i0Owcicztx90y9NM3Pb1m2Yggab/312RyWKuJnbQpJaF2pO/B+g6SvYh7nG5M11hIFmVRF4WyU+8hFZOuKSIIY7qBK/ykQ3eaq6MkNIcTLK7I0t85ftWugeV1Ndca6E6LuKVVA8oPh8Pa3EwEqZYhCZ6D2q4fgYjgJ6e06BA5QErgluQx04n+Jb4ByESw2XKn5HAAAAAASUVORK5CYII=", "boss_king": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAcCAYAAAB75n/uAAABRUlEQVR4nOVVPW+DMBB9oGx0jwSerQyoElt2MkXdmv/Un8Be1narOpU9S8TSIWGGStnLTIcWZOBin92PpW/BOt3duzu/w8Bf4/0p6lxtFHwTSX+mbBx4rpUBwNVNM4ufYtYBJ8jGj3QKRdxVx702UK7WeKtf7TvgJAeA6rhHKGLjOEcE3OQ2JKSKACASEpGQbLsVQSQk7q/vhjNlL7aP7gQ/iQVlbOpqqLypK9KePt+6E6iJp/NWCTmY6dhGSZxd0KpI9+Xi4iYDnzqnIFdrAGBt8sihT5wGCau6oi2NRMMlhyLu0iDBbrnBw/nFmHy33ADnLyKB7hKJpyb/Doq2JDuZXXLRlshPuXG2+Sn3+hHpMBBkh2xUhS5YnX3RlsgOmZngt+D3lXAfkClMsb7q6FqlLpYckUlVaZCwXjNA87PjKOR/4AN07aLMRuiBFQAAAABJRU5ErkJggg==", "boss_wyrm": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABJUlEQVR4nO1Vuw3CMBB9SWCJxA1CSpWUGYMB0rNBBkDsQZ+eNVKGKhKicWjTWEqBkGmwZQy2Mb+K19jy3b13vrPOwK8Qk4zHJONfiY9Jxqth5NUwviRiiw9157Jt4CMSk4yXbWO0hwBwpLugzgtvEZ28zgsc6S5QfSZicxWRAWXboM6Ll3siEOgHIqv19PwUweoUPcxc4KYHvuQAsJ6erSW9a7JAQlIkJDUSu+xOAQBYHvZ3RAlJsTpF0v6WwCdgFdjM5uhph5528qynnezRZjZ3CkxMBpVUr7UuasNvn6kOkblpdZE/vAEA+aZtNxHkAKwCVqhTkjHGGWPeU9dYInWQ1XmBxTbEYhvKrH2nrjFzQaJ+KO/+H5LAFvyMj1PkEz5/OHEBaR3JFPXW1tAAAAAASUVORK5CYII=", "bullet_enemy": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAATklEQVR4nGNkgIJVGlH/GZBA2I1ljAwMDAxM2CSRxRiRJUMD3BgYGBgYVm/YBVfIhC6JzoYrwAXgCpCNRWYz4nIkzCdMyF5Cl2RgYGAAAKwQGznIk2PkAAAAAElFTkSuQmCC", "bullet_fire": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAW0lEQVR4nGNkQALPAuT+I/OlNjxihLGZcClCF2NCF5DscWOQ7HHDUMyIrggZPC/ZBWcz4VKELsaEIYsDwBUiW4PVauQgQJZAZktteMQIV4QteGCKUKxGNhmbGAAgjCllChK9SQAAAABJRU5ErkJggg==", "bullet_ice": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAATklEQVR4nGNkgAKbaXf+MyCBI1kqjAwMDAxM2CSRxRiRJXtSlBkYGBgYSubchStkQpdEZ8MV4AJwBcjGIrMZcTkS5hMmZC+hSzIwMDAAAAIOG7uuG+PnAAAAAElFTkSuQmCC", "bullet_magic": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAATklEQVR4nGNkgIIKjQX/GZBAx40ERgYGBgYmbJLIYozIkikp8QwMDAwMc+YshCtkQpdEZ8MV4AJwBcjGIrMZcTkS5hMmZC+hSzIwMDAAAP3IG01a/KU8AAAAAElFTkSuQmCC", "bullet_player": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAASklEQVR4nGNkgIL/q2z+MyABxrAjjAwMDAxM2CSRxRhRJJ1iIfS+xXAhJgxJNDZCAQ6AUIBkLDKbEZcjGRggPmGCMbBJMjAwMAAA8qsY8rQFHk4AAAAASUVORK5CYII=", "bullet_rocket": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAZUlEQVR4nGNgIBEwogtIyej8R+Y/e3IFRQ0juuKqKdNQDGjLyULRyIiu2NnCgIGBgYFh74kLcE2yfRMZMu/dZHj25AojE7Fun66kziAlo/OfBV0C2WRkALOBfD8ga0Lmo4fScAAACC4rYZ5lfFsAAAAASUVORK5CYII=", "bullet_shard": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOUlEQVR4nGNgIAVIyej8l5LR+Y8sxoQsGXn5NG6dxe+////y5cv/4vffUUxhwq4FjynobiDoSIIAAA6aHEijajLoAAAAAElFTkSuQmCC", "chest_closed": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgUlEQVR4nGNgGGjAiMyRktH5T4ymZ0+uwPXBGVIyOv/jNJiIsnXRjX9wQ1iQNdsbyxBlAAPDE4ZFDDr/nz25wsiCLHzw7BMiDUAAuAE1BW9J0rgoQxDVgJYJwhiKYIZik2Ng+MfAwMDAQFyo4QEUG8CCTxK703EYsOjGP0odM2IBAMdxIRDRpuWmAAAAAElFTkSuQmCC", "chest_open": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiElEQVR4nGNgoBAwInOkZHT+E6Pp2ZMrcH1whpSMzv84DSYGe2MZvJoPnn3CsOjGP7ghLNgUkAJQDFh04x9JmhkYoF6QktH5//XLO5I0cvMIMTx7coWRCZvkh73RDB/2RuPkIwMMA9A14jOYgYEKXoAHYqaJCEkGwAIcaxiQAuAuICcKRwEEAAA/mjbmCexRPgAAAABJRU5ErkJggg==", "enemy_bat": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR4nGNgGDRASkbnv5SMzn9S1bHABJ25DRkYGBgY9sow/H/25AojLs3o6piQFYSIuzA4cxsyYHMJTHOIuAuKOCOyqchg79fzDDCX4FPDhCGKw797v57HqgarDXu/nmeQVNBGUaj1mg2r6+CBhexvSQVtBofNCxgO+CYwMDAwoLCfP7jKgBzIOEMb3QXYNDMwMGAPg2dPrjA+f3CVoGaCQEpG57+xTThRCQyvIWRrHhoAABJqV2EHYXD5AAAAAElFTkSuQmCC", "enemy_beetle": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwElEQVR4nMWSMQ6DMAxFH6gHyIyYWBjKGdqLROrMiZgrcZH2DHRgYULMHKASHagiOwlUXdovRbKc/O9vx/BvJH4iy6tljzCNneIcfHJTlACczuqK++0JQA2LFEm2yMbqynMrRIbeOUl9i4p8fawHMDZ05QRkdYc3MYiBpijdrAIHDpdjPPYQemLt11hNnNu4wOYQY4gNUQnA2t8e6qEHCAWkyDR2ib9QMif3IJVkWV0+krH8AYUsr5ZPa/zNu9/hBd4PVwjeMxgfAAAAAElFTkSuQmCC", "enemy_ghoul": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuklEQVR4nGNgoBAwYhOUktH5j0382ZMrGOpZsGmWm22B3bpUhv/ohjBh05xvyYNVv9xsCwzXMWFTyOX3GEOssv09VkOxGtBeKUiUGIYBz55cYXyUegLOvx65jeF65DY4/1HqCYyAxAhEZKC53AufNKYL8MYAA4FARNaM7A0YgImhG4LhBbg/UxlQDISJoauHBwjM1GdPrjBi8wq2AERxATZJYgDeWIDZCncRlqSMFUjJ6PxHD21sYlQBABruW/+MC5SGAAAAAElFTkSuQmCC", "enemy_imp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqklEQVR4nGNgoCaQktH5T6oaJmSJ6UrqeA3BpoYFXdF0JXWGTAYGrIZMV1LHEGPEZgM+kHnvJsOzJ1fg+piwKfKbjeEwrGI4DdiU+ocoMQwDnj25wph57yacH3fpOEPcpeNwPrrzGRiwBCIyWKRniU8a0wWEAhFbNGOkA5hT0QFMDG86gPkRV2LyP7QWQw5uAHrg4AIkBSKyi2AplCiLpGR0/qM7FZsYVQAAXfNVEslPYz0AAAAASUVORK5CYII=", "enemy_mage": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAz0lEQVR4nKVTuw3DIBB9ROlcJJ0lRO/GjWewR3DLAJklYzAHM9C4cWrHE+CaVETGd1hEOYmCO967dx+AP03kAlK1YX9fl4l9e82B+6pLfFYhcCSXEjAA9FVHVLGZdaOD9549utHhlESqNnjvw+0uCTj6jgSkBAB4L68iX7GKXHaAGWOuiQBgN0fGmZQQwWM9EPBYD+wkxBFcYnslpIl2czCzIaWZ2Qi7OaIu2cTIzDVLqjasyyQeeCaxL0Fu14922sSY6ZdVZj+T3VyJGADAB00glxPuiXx9AAAAAElFTkSuQmCC", "enemy_shard": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA00lEQVR4nK1SIRLCMBDcMLygstMnVDIDvraymuEBGBwCUcUbamltZGx+UYYPdCL5QlFpc8ndIGDd7d1t7vYC/AglJfKinMPYTSNbu5Waq7ohnDWYOZGN1Lw/7Ahf1U0yFRCtEL/cZxoAcHyvnDWarJNM4Bv7yysR4sAKAAAeTzH1VSAcmYtDJK6GPvSZXprj3VkB7nwxRBOl83l4Pj5n4sH9dsXQtcqa1XlrNM6nmnDJCl7VTaPif6Jecr6OTOCmUXEmDV1LOKmOIC/KOf62HPcXfADLXmYmMcBgQgAAAABJRU5ErkJggg==", "enemy_slime": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArElEQVR4nGNgGGjAiEtCSkbnPzL/2ZMrWNViCMI0Rl4+jSK+XNcUq0EoHCkZnf8wjee2oziAwciTEW4QsiGM6JrRNaIDI09GFEOYkCWRNZ/LUkHRCOOjW8AIs1296xRem9HBzTIzhmdPrjAy4VN0LksFwyXogAWfpNG0OwRdAncBLJQJASNPRhS1GLHAwIAZUMgW4IxGmCEMDJiJCKaRgYFAQkI3CBngSsoDDwBz70ijVB2fNwAAAABJRU5ErkJggg==", "enemy_wisp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcklEQVR4nGNgoCWQktH5LyWj859szcXvv/8vfv+ddENgmr98+fL/y5cvpBmCrpkkQ9A18wtIobCxGcKEz8CnT25hZRNtgLSMGoO0jBpeV2MAisIAlyFkaUZPByTFAkwhckokyhBsSReZT1bSJjsv0A0AALctq7N7VA/2AAAAAElFTkSuQmCC", "enemy_wolf": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvUlEQVR4nGNgoBaQktH5LyWj859UeRaYpLNPCAMDAwPD3i0M/589ucKIrhmXPBOMYW5hwsDAwMDg7BMCtw2GYZphapAB3CRkhbjA3i1rGNBdx4SuaNOKWRgasYnhNMAvIg1DEbIYekDCDXj25Arj3i1rUGxFtnnvljUMzj4h8DCCieMMbUIAFh5wF8A0YwtpGMAmhxEGJ0+cwWkATA45NlhwOQ018WCKYQD0pColo/M/NqMBQwxfcsdr4OAFAFmRaGZc3pM0AAAAAElFTkSuQmCC", "hazard_ice_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApElEQVR4nKVSwQ2AIAwE4whswEx8nIQRHMO/2/iGCfDrWz/U1NojRC8hEqDX6512WlIxDDF4M6/ZtMDfDPISFcfg1QYvglZH/iXY7TgLMfbIl3gokMW8E99zjEiyJETKrEwBQRsvBv82EUmt5rkYvONndlpS+WIe1TxSQA+pmzZKtwcItwcyMvbnubpUAjhCyxcycl7zro6AIuuKUSOr3dSz3yZeFWVxkw/MnzoAAAAASUVORK5CYII=", "hazard_ice_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR4nI1TwRHEIAjcOCnBDqzJz1ViCZaRvy2dFZxF3CPBcBxCeIVxWVjYbK/j/YETJSfU1tW34BUDWBYDwK50i9fnABAvgiEnKTkBALYnElZRcrolEKMF1vIpgY/GNa+ICeMukYC1dZXM3YF1wrkDS791wtr6SWCBeDctHhlJNuFkf0bSQHJCngcClpwic+EEevICO9PAaV9z83K6nytYBlpJ2rVC2V37iSj/AkXiXlknDOqYAAAAAElFTkSuQmCC", "hazard_lava_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR4nI1SsRHEIAwTuYzAEGxAw2wUDJY6bMAOsMN/Q3IOyBxuuBhbEorMHWzFZvnkAAA5lrd3rAbHM8fyWQYAIxUwht6z/bONAB8F46XotRxLy7HAJ/cSTQokKwNjRT1gy5J1CaANEl84wIqdmWx+V6jjEhvUQCcTfXK2Lze2tMzBDsgIeCp3U2BY5VhwaK5LludkEadP2C2f3KxAUyT78i+ZO9j6uKtFeBXtP+F5acEZTXjFAAAAAElFTkSuQmCC", "hazard_lava_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4nI1SyxWAIAwLzMAQbMDF2TwwnW7gDjqEF+srNS32xIPmQ9q0LeUEgNYrAGBfD3jVev28JyGISgMtSZ6BiavSei2hA1FhlnUPAGQ5MEUNlj7bH2bgOdGBJz0FL6hIgIb4Byx9mmBId6YsNWRgvwGgPEqXRxSO8U+FGbAR2/usL1qvwyNzoUf7ErDFmSlL0T1gII/8/YLXYDfQurgBeP9siXfU4jsAAAAASUVORK5CYII=", "pickup_coin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAf0lEQVR4nJVRKw7AIAx9xU4ht0yjdqKdgCNxAk6EQhOQKPSmSGjJsvBUP6+vrwAsgmThOK9nzHMKjEOSGF1lAsZqNkidHF3Ftt8AgFb8ZMVYjZwCKdkYyV2AWRrVJVluMlZj2vAHlVMgYzVa8cyCzD9vkEPTDT1YetYRfx+3jBfNqDzsSNP95wAAAABJRU5ErkJggg==", "pickup_energy": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAbUlEQVR4nGNgIBEwYhOUktH5D2M/e3IFRQ0TNsWRl08zRF4+Tdg6KRmd/8Xvv/8vfv/9P7ItWJ0EM5mBgYFhua4piiJkZzGiK0YHy3VNsWtAVoRsE7qnWdCtxOV2rIAYT2MEKy6n4LSBJCcRAwAdJjuqddSwRQAAAABJRU5ErkJggg==", "pickup_heart": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAfklEQVR4nJ2RsQ2AMAwEL1GmQFQ0NMwA8zAR88AMaWiookyBFApkBCgmEl/e/9uWDH9V1V2q6i6VuBM4NS0AI6QYvNG4EdgPjmXeT3NbAchxd18vpkwFrvDjpJyhycbgjZzwpXFbicEbC1AqSRjACtRK9/CjkCu9w6q0J/7SAehKUSN8o4awAAAAAElFTkSuQmCC", "player_down_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAz0lEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iwaXa2MGBwtjDAMKBqyjQM17Fgs2nviQtYXYANYBgwv2cq0ZoZGNC8AAMOmxegsJH56AAlQKRkdP5LKmjjtfH5g6soAYk1FhQd52LVfH9/MuFYUHScy8DmqYuhmc1Tl0HRcS5GLDCiayYGILsEIxDv70/GqxEdMKErePbkCiM2hbjk4OkAPXB+3O/D6gp0dVhTIgzAogwpev8TbQByfENprDkUAIYBYmgx1bS8AAAAAElFTkSuQmCC", "player_down_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1UlEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iwaXa2MGBwtjDAMKBqyjQM17Fgs2nviQtYXYANYBgwv2cq0ZoZGNC8AAMOmxegsJH56AAlQKRkdP5LKmjjtfH5g6soAYk1FhQd52LVfH9/MuFYUHScy8DmqYuhmc1Tl0HRcS5GLDCiayYGILsEIxDv70/GqxEdMKErePbkCiM2hbjk4OkAPXB+3O/D6gps+QEFSMno/De2Cf+PHli4xLEmZfS4RrIZI5cCAB/vYNQcUFq/AAAAAElFTkSuQmCC", "player_left_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iI1czAwMBQNWUahuuYcCkmFrCgC8zvmUqSASguePbkCuPzB1cZHDYvINoAlACRktH5L6mgjVfD8wdXUQISaywoOs7Fqvn+/mT8sYALsHnq4pSDG4Ar8TAwMDD82n6ZsAHPnlxhxOd8XABnUkY3CJv/GRiwpAMY+HG/jygXYBgAi0pYdBGKWqwuQI5rKI0zgAFKD0wdzxxq0gAAAABJRU5ErkJggg==", "player_left_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwElEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iI1czAwMBQNWUahuuYcCkmFrCgC8zvmUqSASguePbkCuPzB1cZHDYvINoAlACRktH5L6mgjVfD8wdXUQISaywoOs7Fqvn+/mT8sYALsHnq4pSDG4Ar8TAwMDD82n6ZsAHPnlxhxOd8XABnUkY3CJv/GRiwpAMY+HG/jySXwG02tgn/jx4euMSxugA9nhkY4LkQayADAE0lTGJyqKeDAAAAAElFTkSuQmCC", "player_side_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAt0lEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iI1czAwMBQNWUahuuYcCkmFrCgC8zvmUqSAUS7wGHzAobnD65ihAEKR0pG57+kgjZeg9ANwRoLio5zsWq+vz8ZfywgAzZPXbwuIWjAr+2XcWpCjkqSolHRcS6DlIzOf7xhALMBPRyw+Z+BAUs6gIEf9/uIchVOAxgYEFGGFL3/0V2B0wDk+IbSWHMoAMsNTfZLflrlAAAAAElFTkSuQmCC", "player_side_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtklEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iI1czAwMBQNWUahuuYcCkmFrCgC8zvmUqSAUS7wGHzAobnD65ihAEKR0pG57+kgjZeg9ANwRoLio5zsWq+vz8ZfywgAzZPXbwuIWjAr+2XcWpCjkqSolHRcS6DlIzOf7xhALMBPRyw+Z+BAUs6gIEf9/tIcRyq7cY24f/RkywucawuwJZgoHyMXAoAZPtMYs/D1QEAAAAASUVORK5CYII=", "player_up_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApElEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iI1czAwMBQNWUahuuYcCkmFgy8ASzoAvN7ppJkANZYUHSci1Xx/f3JGLGAwsGnGZdB8DAgVjM6wAjE+/uT8dqM1wCY07ApxCUHjwX0wPlxvw+rK9DVYUQjMnj+4CrDsydXGKVkdP5LKmgzMDAw/CfaAJhmJFux5lAA/udPq/LpzOgAAAAASUVORK5CYII=", "player_up_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4nGNgoBAwYhOUktH5j0382ZMrGOoxBKRkdP5XTZmG1ba2nCwMQ5iI1czAwMBQNWUahuuYcCkmFgy8ASzoAvN7ppJkANZYUHSci1Xx/f3JGLGAwsGnGZdB8DAgVjM6wAjE+/uT8dqM1wCY07ApxCUHjwX0wPlxvw+rK7DlBxQgJaPz39gm/D96ksUljpEOGBgYGJ4/uIphE5SPkUsBmNVOFzkTC9IAAAAASUVORK5CYII=", "portal_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsElEQVR4nGNkwAJi1Rf8RxdbfDOBEZtaFEFsGgkZBOcga7YUtcHQePz1EayGMOLSbGSjDNdw7shdnIawINtiKWqDohEG4GJHUA1hYGBgYILZju5sjQAERrcE2dVM2GxC1wTjY3MdE4YIiYCgAfzmJBgAC+0bGxBiH08i+DB5ZIASjbhiAdkCWCxgjcbjr48wMEBjiVA6QHEBsitgLkEHeFMiNkNwAZx5gZBBuHIjxQAAJOdSc/3w8p0AAAAASUVORK5CYII=", "portal_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsUlEQVR4nGNkwAJi1Rf8RxdbfDOBEZtaFEFsGgkZBOcga7YUtcHQePz1EayGMOLSbGSjDNdw7shdnIawINtiKWqDohEG4GJHUA1hYGBgYILZjs3ZGgEQjG4JsquZsNrEgKoRxsbmOiYMERIBQQP4zUkwABbaDAwMDDc2QOiPJxFsZHm4AbDoQA9dmCEwzTAAU4c1Go+/PsLAADWHUDqAAeqkRGyG4AI48wIhg3DlRooBAIsEU7JotAH0AAAAAElFTkSuQmCC", "shadow": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAR0lEQVR4nGNgGPKAEZsgF5dIFDbxb9/eLMNrAC6N+AxiIlUzulomUjWjG8JESCEhMEgMwBY9hABMDxO6ACmaGRiokJCGAQAAYaMcElXPH/MAAAAASUVORK5CYII=", "tile_crypt_floor0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGUlEQVR4nH1SS07FMAwcIsdNg9SLsOAS3P8gb4OoRBvSSLCAcadd4FVkO/Z8/PTy+vadvWDfVgCAmQMAxuiY6wLGvq1RY/9cFxgbzBzZC47eMEYHABy9xTB+5jDW0xgdR28xNXuBmV+2cwgHK0rjgwUiYA4A5rpEPnsJGkdvJwUWAGD7XOFTiU3kyx5Sy15ghKpJnwrmusRH5a167duKtG/rBbYKZOb4eH9cqCiq32F/01QspVRxtZSOUJfQAPjfe1Lkx0CgItFSomCzIru/031r9oL+1S5e38PMg0ai2kdvMag+n87oBRKl3klSWMqNR0MxzTxqijCRo4a6opv59umsJyY17gek9IgikMVNm4fHvDKKpeLdz/kHUT7uwDJ+B/IAAAAASUVORK5CYII=", "tile_crypt_floor1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABJ0lEQVR4nHVTQW6EMAycIuMNVAJx4R299Bf9/yO4ICItsCFS99AdrwNqLhETezy2h4+v75/fbY3wp2k7nDERRc4JTdsVeLWt0UDe2xohogWWc7KkbY040o5lnlABwJH2C0mt4YKJaKFMb+GPoNZQPDRthyPtBeYVsR0AqM5SKa/WUFTMOVnSeo9GKgRrDTjSXgQ3bWe4iJrSfhgtVliZVf2kGcQCvj0WqvwHZZ0T+cZ2ag1GWPnBkYiPlM+qvJd5sraMwFfgOdJe7J/K2s+3meQ8WQBIj3cL/TCasXJOxTBFFMI1elY/j2We0A9j0ZIfZuXXyDs9dlshFfzXqvifY71H9K8kv4lL0stgIgphYK0BeguXwYlo4QuazGZC43jL8hBngielF56Khuxl+QdK1AAAAABJRU5ErkJggg==", "tile_crypt_floor2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABXUlEQVR4nHVTMU4DMRCcmD3H55OMaJCoKFPQICSoEG0aPswXKPgDFRIN4qTcOWtLoTiNYwdw5bW9szOz69Xm5umAavU+YJ7GJgaA769P+GHZd9aVeyNiAQAiFiIWSWOTOE8jkkacX1wCAHLWUmCeRhgiETVnRe9DA9RZh3kayx0AJI1LUT5KGtFZh2k3NgxYScSisw5JYyOzMCDq49lmyySyqlnQDxGL3geYmnrOild5f3nI19vaDyaKWOSs8EMo4CZpbFwXsXhzHy938Wpbs6sZ1WemTmRHOut+gdAnsqAvq9v75wP1U6fuI+zaNUbyvq7e+7B0odba+1CYME4akbM29AluTvVTa84K3ccS9z5g2i37ZhJ1f0Svh6j3oUxf0oikEX44DhjPxQ+htPCv9Z8ExnJKiRVoGpM5iacfzfCz0LSctWilfibX5vG9AdDMOADYtSsdqBcLFfpi8QOxlvzMLmx8DQAAAABJRU5ErkJggg==", "tile_crypt_pillar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZ0lEQVR4nGNkgAILu6j/BiY2MC7DsycPGHCBVy+eMJw4tIyRgYGBgQmnKiIBxQawoAt83XqcgYGBgYEfh4aP+pLUdQH1vcDtbcnAwIA/FqjqglEDqGAAI4whIqb0nxSNb17dGySZCQCfZhUVVVhfOwAAAABJRU5ErkJggg==", "tile_crypt_wall": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaklEQVR4nGPMKJr2nwENXDhzhMHAxAZdGCtgIkoVLQ1gefbkAVYJXOJUdwGKAVIyCiQbwGhhF4URC6QAFjEJGTjn1YsnDMh8dIBNnomBgTynoxhAbIjjNIAUgO5akg1Ady3FsTDweYFiAwABgRsjZOh5JAAAAABJRU5ErkJggg==", "tile_forge_floor0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABKElEQVR4nG1Ty2rDQBBTd9dPEkzAx9wK/Y3+/3/kWAjGpd71ekkPRlPFjS/BE2mkmZHfPj/eHwAwdDX0mZYVTfBIW8HQ1ZiW1TAxF7SVBwC4Jng0wWNaViMeG8Zc/pGJcwCQtoIm+CcCAFNpK2+1tBVzBwCurbxZBYA5JlOgytFJE7xhXMzFyNOyYjz1Rhi62uZvqz8R/d/pCztTKeZi1lm73ecnR+Hr+wfjqbfl6IaPigAwnnqrp63AXS/nl0AqA7Ad3e6zYbk7pwDOqmQ95/VyBs9OTKBl2tbNvwqQuh26ej9jzLu6BkZzwXlpW5s7tasz04021JTGvIcvcCHHh3dX2xogS+KRpFmnumZEHaatwOlN9Zczap17opidkfNod61xdv1mWPsFUoTxsdsz42AAAAAASUVORK5CYII=", "tile_forge_floor1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABNklEQVR4nG2TTW6EMAyFXxNDwmgQGmmWc4GuepPe/wAskRAC8Y/aBXoek9abRIl/nj8nH99fnz8AMG8Hlv1AEI9lP0CrilzvqiJHN60AgCAeMfMQGKuKXPcx85i3A/P2TtZNq/owkXTTeqkaMw8q4t4azxkjlJVKX/ZrS1Y+LYiH44bWDKNW5nmQsx3bIou5uu0RM6+yyhiUR8zeqrgyCSG6MgbM24FuWlUywVmAnAYZqAJmD+IvrdixsqVlP4PJrJvWE+J/pJthxPN++5MsZeMon46WtK1MJrxnC0Knuu01kLu67fG837RiOsaY+fMhVUWuctMxNcOI16PUYMJkUkkD6MQzTokPipNZ9pOTs+Q5CTrZu/SpB/F4PUo4fhpCogNnbYlbZWQkrJZ+U9snp5B+sDIG/AIqbuzwM/NwswAAAABJRU5ErkJggg==", "tile_forge_floor2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABX0lEQVR4nG2TPW+DMBCG3/gDmygIVerYOUN+RacwdGiG/swuHTqw9cdkjBRZRDE2WOlAzzlILSEf5j5eP3es9rvtDX/LakkmnI8AAKOmszCmbAPA6XJFZQ1EGFMOpCBadVlk2ygJq+9PZQ0AQNRlgX5IOcD5iH5I2Q5jygoAzHwBQPGqJDOMCWGcklAA9+G7MErOpLaHouHv/yWjQnVZTAz64Q7o/Tu1X2+yMUo+MLFaZj/iJogoVXE+4vXTt+2haHgXCPJSjQCAyhrUZYHjuZsp+fkoGwJGAaSMFKz2u+2NgJAD7znZFMA5ZAVGyZlUgsiJU3u5j1ESireu6wPMZj1T8990cmWCU37erGG1fJDpfITzMaskhVbLaRKJLAAczx2sljhdrhkYfTtdrrlTtOdJpKqVNXA+4uWpylV5En4GAGpJewmThoxfgSsWdM8lsH5Is5+p6wOsluAtdz7iF9Mf+mSKosoHAAAAAElFTkSuQmCC", "tile_forge_pillar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZElEQVR4nGNkgIIwfbX/TtoSMC7DvRdfGHCBB2+/MKy6eIuRgYGBgQmnKiIBxQawoAukK7yDMBSwayg/wUZdF1DfCzMfCDEwMOCPBaq6YNQAKhjACGOIiCn9J0Xjm1f3BklmAgBYHxVCp82yRQAAAABJRU5ErkJggg==", "tile_forge_wall": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaklEQVR4nGOcEWX3nwEN7Lv6gsFJWwJdGCtgIkoVLQ1guffiC1YJXOJUdwGKAUoSPCQbwBimr4YRC6QAFgVhhK0P3n5hQOajA2zyTAwM5DkdxQBiQxynAaQAdNeSbAC6aymOhYHPCxQbAACXwhqeBKxWtgAAAABJRU5ErkJggg==", "tile_frost_floor0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABJ0lEQVR4nGWTwW6EMAxEpxGBLFktEtpbL/2Ofka/pJ/cSy+rLhIrgRI4tIfqpQ61hADbjGfG4en17f17S6uOseekOIySpC2t5f3r80On80WSFIdRzZZWtaGXJC3zJN+FCmiZpwro+vxS1Zs9J+05FUTY+C4UQHJt6P89uziMisNYNRK+C4UdbJDH3VFoQ18KFNvQa5mniiHADGusRiZaJnhipZLzXZADDTNxHA9sINWGs3owJw5jJedo8ON++9sCtPecqumWOhKJ0/lSBjiMoonpXOSPG6DXbWktTdak44cwwge8c3bPJGFlpeCPPbmSfs/BkaJdo10rHlm2joI1ym6CQ0besm1DrwY0ir4L5Y+DPpOtqYUB07e06nG/ac+p+uMAt2B2Wz/wFfXUvoB5tAAAAABJRU5ErkJggg==", "tile_frost_floor1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABRElEQVR4nG2TS27CQBBEX5A/g0EgEZSNNxwip8hBcm42bBBYsmWbGc8iWaDqjB164890V1dX17x9fn3/xODJS0fhKhRD25CXjhg8m/2BoW3Y7A9MfpzlZYAdTH60AoXO8tIBEIMHoLtf/wCGtgEgL50VCCQ9m/wIQOEqjvWJyY+sClcZeuEqS1II9FXE4Mk0UzqXaBausnc989KZHgCZukrIVAPNvhS5cJWNthLlzf5gCUPbGKjOYvAMbWOFtgUlCfnRdxzr04x2Kqq+lbdKiwGO9ckYLFen4hg86+3uuQVRFDUVdvergWqFQ9v8EzvTx6PvePTdbL7b5czu/cNEE5CYQWIkzZ2KB0/Hrbc766itGEBq42UsTfRyhHQt2rWSUmB1l+DmA3VIfSDBYvDmRuXdLmdS75iIr+5ADN7+SxtdIrH5BXslA8oEkdoaAAAAAElFTkSuQmCC", "tile_frost_floor2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABfUlEQVR4nG1TsU7DMBS8Ronz6lSxlFZduvQPWFg6MYBUxB8gpC5IrMx8QWdGho5sbEwdmfiXSq3UqE2dZCgDOvMKZLFlv7t373zpnF3OjkkqaGsPAMhcgcZXMGKx324AAEkqAAAjNtw1vgIARLxMUkHmCuy3mwDOXIHDroQR+wfc1h5GLGIjFgDQ+AqNr3DYlYGMXbQS7tksIpiM3V4Okra1R94fBnBbeySpBKIklW8CIxZJKmh8hau3lylJk1TCHcH0CgDK9QoRpfPi8/5pOVnMp1RBJZkrQo0Ri8wVGIzGPwp0wfv17XKymAcl9CFzRdizcUTHdWG3l+Pj7nF58fo8pWEEa1Vt7dE5v3k46kPOrZ+sXK8wGI1PXoO1kTbldxeSdHv5SQ3BABD/J82IDX5wpQeNr8La1h4xgZTHzjpImoieHXYl8v4QEQ3UkWYRI6zHIykDF+kfJXMFyvUqqGGxzgT3wQMti+HQ4zCyegz9xfpQF/Nn0QpJoiP9BTVnCEwcTvAnAAAAAElFTkSuQmCC", "tile_frost_pillar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaUlEQVR4nGNkgAK/vCn//aKCYFyGC2euMOACj27dYtg0KYeRgYGBgQmnKiIBxQawoAtcVxdkYGBgYGBXt8Wq4efSw9R1AfW9oHnzPQMDA/5YoKoLRg2gggGMMIaImNJ/UjS+eXVvkGQmAODgFl8xpCFKAAAAAElFTkSuQmCC", "tile_frost_wall": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAa0lEQVR4nGOcc+LZfwY0sGnZOga/qCB0YayAiShVtDSA5cKZK1glcIlT3QUoBhiY6JBsAKNf3hSMWCAFsMipqcE5j27dYkDmowNs8kwMDOQ5HcUAYkMcpwGkAHTXkmwAumspjoWBzwsUGwAAxGsc4wPQj5UAAAAASUVORK5CYII=", "weapon_blade": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaUlEQVR4nGNgoCeQktH5LyWj859szddffPp//cUn0g0Z1UykZphCUjUzIXO+bJEmL46RXfFli/R/UhIM3AVSMjr/4zSYGNQyBBluzXhPtKVMyJphgMfnKSOxBjDCDIAJPHtyhWjNgwMAAChOYNBc3d5FAAAAAElFTkSuQmCC", "weapon_laser": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlElEQVR4nGNgGGjAiMyRktH5D2M/e3KFEVM5HgOkZHT+R14+DZdYrmvK8OzJFUZkQ5EBzAIWfKbDNEsqaKOIP39wFdMFyBoYGBgYnH1CGMwtTBhOnjiDYfDeLWvgrsDwJy4nwwDMmzAvYg0oKRmd/zBnP39wFe5fdMOfPbnCiDcM0AG2mGEi1nZcAKsLkEN5FNABAADmcjuwupN6wgAAAABJRU5ErkJggg==", "weapon_pistol": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfklEQVR4nGNgGAWM6AJSMjr/8Wl49uQKih4UjpSMzv+qKdPw2tiWk4ViCBM2Rc4WBjgNqJoyjUFKRuc/zKUYLsBrPdQAZJdghAHMIEkFbQYGBgaG5w+uwp2MbsGzJ1cYWQjZiK4BXQwjDHDZjgtgDURSAFYvPH9wlVJzhxIAANIRLl/I3fmlAAAAAElFTkSuQmCC", "weapon_rocket": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdElEQVR4nGNgGGjACGNIyej8J0XjsydXGBkYGBhYYJrlZluQZnUqw/9nT64wMiGL5VvykGSGlIzOfxQDJh7/QrRmmIsZYSaRZDUSYEQXkJLR+S+poM3AwMDA8PzBVXhg4QJM+CSJASzYBJ8/uEqpuaOArgAAYaIatuIggXAAAAAASUVORK5CYII=", "weapon_shotgun": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfElEQVR4nGNgGPKAkYGBgUFKRuc/qRqfPbnCyMDAwMACE4jTYCJK4+4fmgzPH1yF8+EG2BvLEGfAUQgtJaPz/9mTK4xkeUFSQZvh+YOrDHADYEBKRuc/zCswp8L8is2iZ0+uMLJg04wLIBsGA1h1YLMdF8DrPEKaRwGVAABMIjLA64xR5wAAAABJRU5ErkJggg==", "weapon_smg": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAd0lEQVR4nGNgGPKAEcaQktH5T4rGZ0+uMDIwMDCwIAtKKmgTpfn5g6twNgu6pJaOJoO5hQnDyRNn8BogJaPz/9mTK4wkeQHmwucPrsK9wIiuSEpG5z82hegWYA0DfACmAR0w4bKdWMCESwLZ+fgAhheQo2gUEAcANvMvbpG7HtoAAAAASUVORK5CYII="};
+(function() {
+// ---- rng.js ----
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class RNG {
+  constructor(seed) {
+    this.seed = seed >>> 0;
+    this.next = mulberry32(this.seed);
+  }
+  float(min = 0, max = 1) {
+    return min + this.next() * (max - min);
+  }
+  int(min, max) {
+    return Math.floor(this.float(min, max + 1));
+  }
+  chance(p) {
+    return this.next() < p;
+  }
+  pick(arr) {
+    return arr[Math.floor(this.next() * arr.length)];
+  }
+  shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(this.next() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  angle() {
+    return this.next() * Math.PI * 2;
+  }
+}
+
+// ---- data.js ----
+const TILE = 48;
+const VIEW_W = 960;
+const VIEW_H = 600;
+const FLOORS_PER_BIOME = 3;
+
+const WEAPONS = {
+  pistol: {
+    id: 'pistol', name: 'Пистолет', sprite: 'weapon_pistol',
+    kind: 'gun', dmg: 3, energy: 0, cooldown: 0.26,
+    speed: 430, spread: 0.035, count: 1, life: 0.9, bullet: 'bullet_player',
+  },
+  smg: {
+    id: 'smg', name: 'ПП «Оса»', sprite: 'weapon_smg',
+    kind: 'gun', dmg: 2, energy: 1, cooldown: 0.085,
+    speed: 470, spread: 0.13, count: 1, life: 0.8, bullet: 'bullet_player',
+  },
+  shotgun: {
+    id: 'shotgun', name: 'Дробовик', sprite: 'weapon_shotgun',
+    kind: 'gun', dmg: 2, energy: 3, cooldown: 0.72,
+    speed: 400, spread: 0.34, count: 5, life: 0.34, bullet: 'bullet_player',
+  },
+  laser: {
+    id: 'laser', name: 'Лазер «Игла»', sprite: 'weapon_laser',
+    kind: 'gun', dmg: 4, energy: 2, cooldown: 0.34,
+    speed: 720, spread: 0.01, count: 1, life: 0.8, pierce: 3, bullet: 'bullet_shard',
+  },
+  rocket: {
+    id: 'rocket', name: 'РПГ «Гром»', sprite: 'weapon_rocket',
+    kind: 'gun', dmg: 9, energy: 5, cooldown: 0.95,
+    speed: 310, spread: 0.02, count: 1, life: 1.6, aoe: 62, aoeDmg: 6, bullet: 'bullet_rocket',
+  },
+  blade: {
+    id: 'blade', name: 'Клинок рассвета', sprite: 'weapon_blade',
+    kind: 'melee', dmg: 6, energy: 0, cooldown: 0.38,
+    range: 62, arc: 2.1, deflect: true,
+  },
+};
+const WEAPON_IDS = Object.keys(WEAPONS);
+
+const BIOMES = [
+  {
+    id: 'crypt', name: 'Склеп Короля', tint: '#8a7bd8',
+    enemies: { chaser: 'ghoul', shooter: 'mage', charger: 'bat' },
+    boss: { sprite: 'boss_king', name: 'Король Склепа', hp: 230, patterns: ['radial', 'summon', 'barrage'], bullet: 'bullet_magic' },
+    hazard: null,
+  },
+  {
+    id: 'forge', name: 'Кузня Магмы', tint: '#ff8a4c',
+    enemies: { chaser: 'imp', shooter: 'shard', charger: 'beetle' },
+    boss: { sprite: 'boss_golem', name: 'Голем Магмы', hp: 320, patterns: ['charge', 'lava', 'spiral'], bullet: 'bullet_fire' },
+    hazard: 'lava',
+  },
+  {
+    id: 'frost', name: 'Ледяные Пещеры', tint: '#73eff7',
+    enemies: { chaser: 'slime', shooter: 'wisp', charger: 'wolf' },
+    boss: { sprite: 'boss_wyrm', name: 'Ледяной Змей', hp: 400, patterns: ['fan', 'ring', 'dash', 'summon'], bullet: 'bullet_ice' },
+    hazard: 'ice',
+  },
+];
+
+const ENEMY_BASE = {
+  chaser: { hp: 9, speed: 92, dmg: 1, radius: 15, coins: [1, 3] },
+  shooter: { hp: 8, speed: 62, dmg: 1, radius: 15, coins: [1, 3], fireCd: 1.7, bulletSpeed: 210 },
+  charger: { hp: 7, speed: 120, dmg: 1, radius: 13, coins: [1, 2], chargeSpeed: 330 },
+};
+
+const ENEMY_BULLETS = {
+  crypt: 'bullet_magic',
+  forge: 'bullet_fire',
+  frost: 'bullet_ice',
+};
+
+function floorLabel(floor) {
+  const biome = Math.floor(floor / FLOORS_PER_BIOME);
+  const sub = (floor % FLOORS_PER_BIOME) + 1;
+  return `${biome + 1}-${sub}`;
+}
+
+function isBossFloor(floor) {
+  return floor % FLOORS_PER_BIOME === FLOORS_PER_BIOME - 1;
+}
+
+function biomeOfFloor(floor) {
+  return BIOMES[Math.floor(floor / FLOORS_PER_BIOME)];
+}
+
+const TOTAL_FLOORS = BIOMES.length * FLOORS_PER_BIOME;
+
+// ---- dungeon.js ----
+const WALL = 0;
+const FLOOR = 1;
+const PILLAR = 2;
+
+function idx(d, x, y) {
+  return y * d.w + x;
+}
+
+function tileAt(d, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= d.w || ty >= d.h) return WALL;
+  return d.tiles[idx(d, tx, ty)];
+}
+
+function solidAtPx(d, x, y) {
+  return tileAt(d, Math.floor(x / TILE), Math.floor(y / TILE)) !== FLOOR;
+}
+
+function carveRect(d, x0, y0, x1, y1, v = FLOOR) {
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (x > 0 && y > 0 && x < d.w - 1 && y < d.h - 1) d.tiles[idx(d, x, y)] = v;
+    }
+  }
+}
+
+function carveCorridor(d, ax, ay, bx, by, rng) {
+  const wide = 1;
+  if (rng.chance(0.5)) {
+    carveRect(d, Math.min(ax, bx), ay, Math.max(ax, bx), ay + wide);
+    carveRect(d, bx, Math.min(ay, by), bx + wide, Math.max(ay, by));
+  } else {
+    carveRect(d, ax, Math.min(ay, by), ax + wide, Math.max(ay, by));
+    carveRect(d, Math.min(ax, bx), by, Math.max(ax, bx), by + wide);
+  }
+}
+
+function roomsOverlap(a, b, pad = 1) {
+  return !(a.x1 + pad < b.x0 || b.x1 + pad < a.x0 || a.y1 + pad < b.y0 || b.y1 + pad < a.y0);
+}
+
+function centerPx(room) {
+  return {
+    x: (Math.floor((room.x0 + room.x1) / 2) + 0.5) * TILE,
+    y: (Math.floor((room.y0 + room.y1) / 2) + 0.5) * TILE,
+  };
+}
+
+function bfsDistances(d, sx, sy) {
+  const dist = new Int32Array(d.w * d.h).fill(-1);
+  const q = [[sx, sy]];
+  dist[idx(d, sx, sy)] = 0;
+  let head = 0;
+  while (head < q.length) {
+    const [x, y] = q[head++];
+    const dd = dist[idx(d, x, y)];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= d.w || ny >= d.h) continue;
+      if (d.tiles[idx(d, nx, ny)] !== FLOOR || dist[idx(d, nx, ny)] !== -1) continue;
+      dist[idx(d, nx, ny)] = dd + 1;
+      q.push([nx, ny]);
+    }
+  }
+  return dist;
+}
+
+function randomPointInRoom(d, room, rng, inset = 1) {
+  const tx = rng.int(room.x0 + inset, room.x1 - inset);
+  const ty = rng.int(room.y0 + inset, room.y1 - inset);
+  if (tileAt(d, tx, ty) !== FLOOR) return centerPx(room);
+  return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE };
+}
+
+function bossArena(rng) {
+  const d = { w: 27, h: 19, tiles: null, rooms: [], chests: [], enemySpawns: [], boss: true };
+  d.tiles = new Uint8Array(d.w * d.h).fill(WALL);
+  carveRect(d, 1, 1, d.w - 2, d.h - 2);
+  const pillars = [[6, 5], [20, 5], [6, 13], [20, 13], [13, 9]];
+  for (const [px, py] of pillars) {
+    if (rng.chance(0.85)) d.tiles[idx(d, px, py)] = PILLAR;
+  }
+  d.spawn = { x: 13.5 * TILE, y: 16.5 * TILE };
+  d.bossSpawn = { x: 13.5 * TILE, y: 4.5 * TILE };
+  d.exit = { x: 13.5 * TILE, y: 11.5 * TILE };
+  return d;
+}
+
+function generateDungeon(rng, floor) {
+  if (isBossFloor(floor)) return bossArena(rng);
+
+  const d = {
+    w: 44, h: 30, tiles: null, rooms: [], chests: [], enemySpawns: [], boss: false,
+  };
+  d.tiles = new Uint8Array(d.w * d.h).fill(WALL);
+
+  const target = rng.int(7, 9);
+  for (let attempt = 0; attempt < 90 && d.rooms.length < target; attempt++) {
+    const rw = rng.int(5, 10);
+    const rh = rng.int(5, 8);
+    const x0 = rng.int(1, d.w - rw - 2);
+    const y0 = rng.int(1, d.h - rh - 2);
+    const room = { x0, y0, x1: x0 + rw - 1, y1: y0 + rh - 1 };
+    if (d.rooms.some((r) => roomsOverlap(r, room))) continue;
+    d.rooms.push(room);
+    carveRect(d, room.x0, room.y0, room.x1, room.y1);
+  }
+
+  for (let i = 1; i < d.rooms.length; i++) {
+    const a = centerPx(d.rooms[i - 1]);
+    const b = centerPx(d.rooms[i]);
+    carveCorridor(d, Math.floor(a.x / TILE), Math.floor(a.y / TILE),
+      Math.floor(b.x / TILE), Math.floor(b.y / TILE), rng);
+  }
+  if (d.rooms.length > 3) {
+    const a = centerPx(rng.pick(d.rooms));
+    const b = centerPx(rng.pick(d.rooms));
+    carveCorridor(d, Math.floor(a.x / TILE), Math.floor(a.y / TILE),
+      Math.floor(b.x / TILE), Math.floor(b.y / TILE), rng);
+  }
+
+  const spawnRoom = d.rooms[0];
+  d.spawn = centerPx(spawnRoom);
+  const dist = bfsDistances(d, Math.floor(d.spawn.x / TILE), Math.floor(d.spawn.y / TILE));
+
+  let exitRoom = spawnRoom;
+  let best = -1;
+  for (const room of d.rooms) {
+    const c = centerPx(room);
+    const dd = dist[idx(d, Math.floor(c.x / TILE), Math.floor(c.y / TILE))];
+    if (dd > best) {
+      best = dd;
+      exitRoom = room;
+    }
+  }
+  if (exitRoom === spawnRoom && d.rooms.length > 1) exitRoom = d.rooms[d.rooms.length - 1];
+  d.exit = centerPx(exitRoom);
+
+  const midRooms = d.rooms.filter((r) => r !== spawnRoom && r !== exitRoom);
+  if (midRooms.length > 0) {
+    const chestRoom = rng.pick(midRooms);
+    d.chests.push({ ...centerPx(chestRoom), opened: false });
+    if (rng.chance(0.35) && midRooms.length > 1) {
+      const second = rng.pick(midRooms.filter((r) => r !== chestRoom));
+      d.chests.push({ ...centerPx(second), opened: false });
+    }
+  }
+
+  const extra = Math.min(3, Math.floor(floor / 2));
+  for (const room of d.rooms) {
+    if (room === spawnRoom) continue;
+    const count = rng.int(2, 3) + extra;
+    for (let i = 0; i < count; i++) {
+      const roll = rng.next();
+      const type = roll < 0.45 ? 'chaser' : roll < 0.75 ? 'shooter' : 'charger';
+      const p = randomPointInRoom(d, room, rng);
+      d.enemySpawns.push({ ...p, type, elite: rng.chance(0.08 + floor * 0.015) });
+    }
+  }
+  return d;
+}
+
+function isReachable(d, ax, ay, bx, by) {
+  const dist = bfsDistances(d, Math.floor(ax / TILE), Math.floor(ay / TILE));
+  return dist[idx(d, Math.floor(bx / TILE), Math.floor(by / TILE))] >= 0;
+}
+
+// ---- entities.js ----
+function createWorld(seed) {
+  return {
+    rng: new RNG(seed),
+    seed,
+    floor: 0,
+    dungeon: null,
+    player: null,
+    enemies: [],
+    boss: null,
+    bullets: [],
+    pickups: [],
+    hazards: [],
+    chests: [],
+    events: [],
+    kills: 0,
+    time: 0,
+    portalOpen: false,
+    dead: false,
+    advance: false,
+    won: false,
+  };
+}
+
+function createPlayer() {
+  return {
+    x: 0, y: 0, radius: 13,
+    hp: 6, maxHp: 6,
+    energy: 100, maxEnergy: 100,
+    speed: 178,
+    weapons: ['pistol'], weaponIdx: 0,
+    fireCd: 0, aim: 0,
+    facing: 'down', moving: false, animT: 0,
+    dashT: 0, dashCd: 0, dashDir: 0,
+    iframes: 0, hitCd: 0, hazardCd: 0, slowT: 0,
+    coins: 0,
+    flash: 0,
+  };
+}
+
+function startFloor(world, floor) {
+  world.floor = floor;
+  world.dungeon = generateDungeon(world.rng, floor);
+  world.bullets = [];
+  world.pickups = [];
+  world.hazards = [];
+  world.enemies = [];
+  world.boss = null;
+  world.chests = world.dungeon.chests.map((c) => ({ ...c }));
+  world.portalOpen = false;
+  world.advance = false;
+
+  const p = world.player;
+  p.x = world.dungeon.spawn.x;
+  p.y = world.dungeon.spawn.y;
+  p.iframes = 1.0;
+  p.dashT = 0;
+  p.slowT = 0;
+
+  const biome = biomeOfFloor(floor);
+  if (isBossFloor(floor)) {
+    world.boss = createBoss(world, biome);
+  } else {
+    for (const s of world.dungeon.enemySpawns) {
+      world.enemies.push(createEnemy(world, s.type, s.x, s.y, s.elite));
+    }
+  }
+  world.events.push({ type: 'floor', floor, biome: biome.id, boss: isBossFloor(floor) });
+}
+
+function createEnemy(world, type, x, y, elite = false) {
+  const base = ENEMY_BASE[type];
+  const scale = 1 + world.floor * 0.17;
+  const biome = biomeOfFloor(world.floor);
+  const e = {
+    kind: 'enemy', type, elite,
+    sprite: 'enemy_' + biome.enemies[type],
+    x, y,
+    radius: base.radius * (elite ? 1.3 : 1),
+    hp: Math.round(base.hp * scale * (elite ? 2.4 : 1)),
+    maxHp: 0,
+    speed: base.speed * (1 + world.floor * 0.02),
+    dmg: base.dmg + (elite ? 1 : 0),
+    coins: base.coins,
+    state: 'idle', t: world.rng.float(0, 1), fireCd: world.rng.float(0.5, 1.5),
+    dir: world.rng.angle(), chargeDir: 0, hitCd: 0, flash: 0,
+    kbx: 0, kby: 0, animT: world.rng.float(0, 3),
+    bullet: ENEMY_BULLETS[biome.id],
+    fireCdBase: base.fireCd || 0, bulletSpeed: base.bulletSpeed || 0,
+    chargeSpeed: base.chargeSpeed || 0,
+  };
+  e.maxHp = e.hp;
+  return e;
+}
+
+function createBoss(world, biome) {
+  const scale = 1 + Math.floor(world.floor / 3) * 0.15;
+  const b = {
+    kind: 'boss',
+    sprite: biome.boss.sprite, name: biome.boss.name,
+    x: world.dungeon.bossSpawn.x, y: world.dungeon.bossSpawn.y,
+    radius: 34,
+    hp: Math.round(biome.boss.hp * scale), maxHp: Math.round(biome.boss.hp * scale),
+    patterns: biome.boss.patterns, patternIdx: -1,
+    state: 'intro', t: 1.6, step: 0, spin: 0, timer: 0, dashLeft: 0.38,
+    dir: 0, dashVX: 0, dashVY: 0,
+    hitCd: 0, flash: 0, kbx: 0, kby: 0, animT: 0,
+    bullet: biome.boss.bullet,
+    biome: biome.id,
+    enraged: false,
+  };
+  return b;
+}
+
+// ------------------------------------------------------------ helpers ------
+function moveCircle(d, ent, dx, dy) {
+  let hit = false;
+  const r = ent.radius * 0.82;
+  const nx = ent.x + dx;
+  if (!solidAtPx(d, nx - r, ent.y - r) && !solidAtPx(d, nx + r, ent.y - r) &&
+      !solidAtPx(d, nx - r, ent.y + r) && !solidAtPx(d, nx + r, ent.y + r)) {
+    ent.x = nx;
+  } else hit = true;
+  const ny = ent.y + dy;
+  if (!solidAtPx(d, ent.x - r, ny - r) && !solidAtPx(d, ent.x + r, ny - r) &&
+      !solidAtPx(d, ent.x - r, ny + r) && !solidAtPx(d, ent.x + r, ny + r)) {
+    ent.y = ny;
+  } else hit = true;
+  return hit;
+}
+
+function hasLOS(d, ax, ay, bx, by) {
+  const dist = Math.hypot(bx - ax, by - ay);
+  const steps = Math.max(1, Math.ceil(dist / 16));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (solidAtPx(d, ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+  }
+  return true;
+}
+
+function spawnBullet(world, x, y, angle, speed, opts) {
+  world.bullets.push({
+    x, y,
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+    angle,
+    friendly: opts.friendly,
+    dmg: opts.dmg,
+    radius: opts.radius || 5,
+    life: opts.life || 1.2,
+    sprite: opts.sprite,
+    pierce: opts.pierce || 0,
+    aoe: opts.aoe || 0, aoeDmg: opts.aoeDmg || 0,
+    rotate: opts.rotate || false,
+    hitSet: null,
+  });
+}
+
+function drop(world, x, y, type, extra = {}) {
+  const a = world.rng.angle();
+  world.pickups.push({
+    x, y, type, t: 0,
+    vx: Math.cos(a) * world.rng.float(30, 90),
+    vy: Math.sin(a) * world.rng.float(30, 90),
+    ...extra,
+  });
+}
+
+function enemyDrops(world, e) {
+  const r = world.rng;
+  const coins = r.int(e.coins[0], e.coins[1]) + (e.elite ? 3 : 0);
+  for (let i = 0; i < coins; i++) drop(world, e.x, e.y, 'coin');
+  if (r.chance(0.11)) drop(world, e.x, e.y, 'heart');
+  if (r.chance(0.2)) drop(world, e.x, e.y, 'energy');
+}
+
+function damageEnemy(world, e, dmg, fromX, fromY, kb = 90) {
+  e.hp -= dmg;
+  e.flash = 0.12;
+  const a = Math.atan2(e.y - fromY, e.x - fromX);
+  const mass = e.kind === 'boss' ? 0.12 : e.elite ? 0.5 : 1;
+  e.kbx += Math.cos(a) * kb * mass;
+  e.kby += Math.sin(a) * kb * mass;
+  world.events.push({ type: 'hit', x: e.x, y: e.y, dmg, boss: e.kind === 'boss' });
+  if (e.hp <= 0) killEnemy(world, e);
+}
+
+function killEnemy(world, e) {
+  world.kills++;
+  if (e.kind === 'boss') {
+    world.boss = null;
+    world.portalOpen = true;
+    world.events.push({ type: 'bossdie', x: e.x, y: e.y });
+    for (let i = 0; i < 12; i++) drop(world, e.x, e.y, 'coin');
+    drop(world, e.x, e.y, 'heart');
+    drop(world, e.x, e.y, 'heart');
+    drop(world, e.x, e.y, 'energy');
+    const p = world.player;
+    p.maxHp += 1;
+    p.hp = Math.min(p.maxHp, p.hp + 3);
+    if (world.floor >= TOTAL_FLOORS - 1) world.won = true;
+  } else {
+    const i = world.enemies.indexOf(e);
+    if (i >= 0) world.enemies.splice(i, 1);
+    enemyDrops(world, e);
+    world.events.push({ type: 'kill', x: e.x, y: e.y });
+  }
+}
+
+function damagePlayer(world, dmg, fromX, fromY) {
+  const p = world.player;
+  if (p.iframes > 0 || p.dashT > 0 || world.dead) return;
+  p.hp -= dmg;
+  p.iframes = 1.0;
+  p.flash = 0.25;
+  const a = Math.atan2(p.y - fromY, p.x - fromX);
+  moveCircle(world.dungeon, p, Math.cos(a) * 16, Math.sin(a) * 16);
+  world.events.push({ type: 'playerhit', x: p.x, y: p.y, dmg });
+  if (p.hp <= 0) {
+    p.hp = 0;
+    world.dead = true;
+    world.events.push({ type: 'gameover' });
+  }
+}
+
+function explode(world, x, y, radius, dmg) {
+  world.events.push({ type: 'explosion', x, y, radius });
+  const targets = world.boss ? [...world.enemies, world.boss] : world.enemies;
+  for (const e of targets.slice()) {
+    if (Math.hypot(e.x - x, e.y - y) < radius + e.radius) {
+      damageEnemy(world, e, dmg, x, y, 160);
+    }
+  }
+  for (let i = world.bullets.length - 1; i >= 0; i--) {
+    const b = world.bullets[i];
+    if (!b.friendly && Math.hypot(b.x - x, b.y - y) < radius) world.bullets.splice(i, 1);
+  }
+}
+
+// ------------------------------------------------------------ weapons ------
+function currentWeapon(p) {
+  return WEAPONS[p.weapons[p.weaponIdx]];
+}
+
+function fireWeapon(world) {
+  const p = world.player;
+  const w = currentWeapon(p);
+  if (p.fireCd > 0) return;
+  if (p.energy < w.energy) return;
+  p.fireCd = w.cooldown;
+  p.energy -= w.energy;
+
+  if (w.kind === 'melee') {
+    world.events.push({ type: 'slash', x: p.x, y: p.y, angle: p.aim, range: w.range, arc: w.arc });
+    const targets = world.boss ? [...world.enemies, world.boss] : world.enemies;
+    for (const e of targets.slice()) {
+      const dist = Math.hypot(e.x - p.x, e.y - p.y);
+      if (dist > w.range + e.radius) continue;
+      let da = Math.atan2(e.y - p.y, e.x - p.x) - p.aim;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.abs(da) < w.arc / 2 + 0.2) damageEnemy(world, e, w.dmg, p.x, p.y, 220);
+    }
+    if (w.deflect) {
+      for (const b of world.bullets) {
+        if (b.friendly) continue;
+        const dist = Math.hypot(b.x - p.x, b.y - p.y);
+        if (dist > w.range + 10) continue;
+        let da = Math.atan2(b.y - p.y, b.x - p.x) - p.aim;
+        da = Math.atan2(Math.sin(da), Math.cos(da));
+        if (Math.abs(da) < w.arc / 2 + 0.25) {
+          b.friendly = true;
+          b.dmg = Math.max(2, b.dmg * 2);
+          const sp = Math.hypot(b.vx, b.vy) * 1.6;
+          b.vx = Math.cos(p.aim) * sp;
+          b.vy = Math.sin(p.aim) * sp;
+          b.sprite = 'bullet_player';
+          b.life = Math.max(b.life, 0.8);
+          world.events.push({ type: 'deflect', x: b.x, y: b.y });
+        }
+      }
+    }
+    return;
+  }
+
+  for (let i = 0; i < w.count; i++) {
+    const spread = (world.rng.float(-1, 1)) * w.spread;
+    const angle = p.aim + spread + (w.count > 1 ? (i - (w.count - 1) / 2) * w.spread * 0.7 : 0);
+    spawnBullet(world, p.x + Math.cos(p.aim) * 18, p.y + Math.sin(p.aim) * 18, angle, w.speed, {
+      friendly: true, dmg: w.dmg, life: w.life, sprite: w.bullet,
+      pierce: w.pierce || 0, aoe: w.aoe || 0, aoeDmg: w.aoeDmg || 0,
+      rotate: w.id === 'rocket', radius: w.id === 'rocket' ? 8 : 5,
+    });
+  }
+  world.events.push({ type: 'shoot', x: p.x, y: p.y, weapon: w.id });
+}
+
+function giveWeapon(world, weaponId) {
+  const p = world.player;
+  if (p.weapons.includes(weaponId)) {
+    p.energy = Math.min(p.maxEnergy, p.energy + 30);
+    world.events.push({ type: 'pickup', x: p.x, y: p.y, kind: 'energy' });
+    return;
+  }
+  if (p.weapons.length < 2) {
+    p.weapons.push(weaponId);
+    p.weaponIdx = p.weapons.length - 1;
+  } else {
+    const old = p.weapons[p.weaponIdx];
+    p.weapons[p.weaponIdx] = weaponId;
+    drop(world, p.x, p.y, 'weapon', { weapon: old, t: -0.6 });
+  }
+  world.events.push({ type: 'pickup', x: p.x, y: p.y, kind: 'weapon' });
+}
+
+// ------------------------------------------------------------ enemies ------
+function updateEnemy(world, e, dt) {
+  const p = world.player;
+  const d = world.dungeon;
+  const dx = p.x - e.x, dy = p.y - e.y;
+  const dist = Math.hypot(dx, dy);
+  const toPlayer = Math.atan2(dy, dx);
+  e.animT += dt;
+  e.hitCd = Math.max(0, e.hitCd - dt);
+  e.flash = Math.max(0, e.flash - dt);
+
+  // knockback decay
+  moveCircle(d, e, e.kbx * dt, e.kby * dt);
+  e.kbx *= Math.pow(0.001, dt);
+  e.kby *= Math.pow(0.001, dt);
+
+  const active = dist < 460 || e.hp < e.maxHp;
+  if (!active) return;
+
+  if (e.type === 'chaser') {
+    if (dist > 1) moveCircle(d, e, Math.cos(toPlayer) * e.speed * dt, Math.sin(toPlayer) * e.speed * dt);
+  } else if (e.type === 'shooter') {
+    const los = hasLOS(d, e.x, e.y, p.x, p.y);
+    let mv = 0;
+    if (dist > 270 || !los) mv = 1;
+    else if (dist < 160) mv = -1;
+    if (mv !== 0) moveCircle(d, e, Math.cos(toPlayer) * e.speed * mv * dt, Math.sin(toPlayer) * e.speed * mv * dt);
+    e.fireCd -= dt;
+    if (e.fireCd <= 0 && los && dist < 430) {
+      e.fireCd = e.fireCdBase * world.rng.float(0.85, 1.2);
+      const n = e.elite ? 3 : 1;
+      for (let i = 0; i < n; i++) {
+        const a = toPlayer + (i - (n - 1) / 2) * 0.22;
+        spawnBullet(world, e.x, e.y, a, e.bulletSpeed, {
+          friendly: false, dmg: e.dmg, life: 2.4, sprite: e.bullet,
+        });
+      }
+      world.events.push({ type: 'eshoot', x: e.x, y: e.y });
+    }
+  } else if (e.type === 'charger') {
+    e.t -= dt;
+    if (e.state === 'idle') {
+      if (dist > 120) moveCircle(d, e, Math.cos(toPlayer) * e.speed * 0.55 * dt, Math.sin(toPlayer) * e.speed * 0.55 * dt);
+      if (dist < 300 && e.t <= 0 && hasLOS(d, e.x, e.y, p.x, p.y)) {
+        e.state = 'telegraph';
+        e.t = 0.45;
+        e.chargeDir = toPlayer;
+      }
+    } else if (e.state === 'telegraph') {
+      if (e.t <= 0) {
+        e.state = 'charge';
+        e.t = 0.6;
+        world.events.push({ type: 'charge', x: e.x, y: e.y });
+      }
+    } else if (e.state === 'charge') {
+      const hit = moveCircle(d, e, Math.cos(e.chargeDir) * e.chargeSpeed * dt, Math.sin(e.chargeDir) * e.chargeSpeed * dt);
+      if (hit || e.t <= 0) {
+        e.state = 'recover';
+        e.t = 0.7;
+      }
+    } else if (e.state === 'recover') {
+      if (e.t <= 0) {
+        e.state = 'idle';
+        e.t = world.rng.float(0.4, 1.0);
+      }
+    }
+  }
+
+  if (dist < e.radius + p.radius + 2 && e.hitCd <= 0) {
+    e.hitCd = 0.8;
+    damagePlayer(world, e.state === 'charge' ? e.dmg + 1 : e.dmg, e.x, e.y);
+  }
+}
+
+// ------------------------------------------------------------- bosses ------
+function bossShoot(world, b, angle, speed, opts = {}) {
+  spawnBullet(world, b.x, b.y, angle, speed, {
+    friendly: false, dmg: opts.dmg || 1, life: opts.life || 3.2,
+    sprite: opts.sprite || b.bullet, radius: opts.radius || 6,
+  });
+}
+
+function bossNextPattern(world, b) {
+  b.patternIdx = (b.patternIdx + 1) % b.patterns.length;
+  b.state = b.patterns[b.patternIdx];
+  b.step = 0;
+  const speedMul = b.enraged ? 0.62 : 1;
+  const durations = {
+    radial: 2.0, summon: 1.2, barrage: 1.7, charge: 1.5,
+    lava: 1.1, spiral: 2.3, fan: 1.8, ring: 1.6, dash: 1.7,
+  };
+  b.t = (durations[b.state] || 1.5) * speedMul;
+  b.timer = 0;
+  world.events.push({ type: 'bosscast', x: b.x, y: b.y, pattern: b.state });
+}
+
+function updateBoss(world, b, dt) {
+  const p = world.player;
+  const d = world.dungeon;
+  b.animT += dt;
+  b.hitCd = Math.max(0, b.hitCd - dt);
+  b.flash = Math.max(0, b.flash - dt);
+  if (!b.enraged && b.hp < b.maxHp * 0.4) {
+    b.enraged = true;
+    world.events.push({ type: 'enrage', x: b.x, y: b.y });
+  }
+  moveCircle(d, b, b.kbx * dt, b.kby * dt);
+  b.kbx *= Math.pow(0.001, dt);
+  b.kby *= Math.pow(0.001, dt);
+
+  const dx = p.x - b.x, dy = p.y - b.y;
+  const dist = Math.hypot(dx, dy);
+  const toPlayer = Math.atan2(dy, dx);
+  const rate = b.enraged ? 0.62 : 1;
+  b.t -= dt;
+  b.timer -= dt;
+
+  switch (b.state) {
+    case 'intro':
+      if (b.t <= 0) {
+        b.state = 'idle';
+        b.t = 0.8;
+      }
+      break;
+    case 'idle':
+      if (dist > 150) moveCircle(d, b, Math.cos(toPlayer) * 55 * dt, Math.sin(toPlayer) * 55 * dt);
+      if (b.t <= 0) bossNextPattern(world, b);
+      break;
+    case 'radial':
+      if (b.timer <= 0) {
+        b.timer = 0.55 * rate;
+        const n = 20;
+        const off = b.step * 0.16;
+        for (let i = 0; i < n; i++) bossShoot(world, b, off + (i / n) * Math.PI * 2, 150);
+        b.step++;
+        world.events.push({ type: 'eshoot', x: b.x, y: b.y });
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    case 'summon': {
+      if (b.step === 0) {
+        b.step = 1;
+        const types = ['chaser', 'shooter'];
+        const count = b.enraged ? 3 : 2;
+        for (let i = 0; i < count && world.enemies.length < 7; i++) {
+          const a = world.rng.angle();
+          const sx = b.x + Math.cos(a) * 90;
+          const sy = b.y + Math.sin(a) * 90;
+          if (!solidAtPx(d, sx, sy)) {
+            world.enemies.push(createEnemy(world, world.rng.pick(types), sx, sy));
+            world.events.push({ type: 'summon', x: sx, y: sy });
+          }
+        }
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    }
+    case 'barrage':
+      if (b.timer <= 0) {
+        b.timer = 0.16 * rate;
+        bossShoot(world, b, toPlayer + world.rng.float(-0.14, 0.14), 240);
+        world.events.push({ type: 'eshoot', x: b.x, y: b.y });
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    case 'charge':
+      if (b.step === 0) {
+        b.step = 1;
+        b.dir = toPlayer;
+        b.timer = 0.55 * rate;
+        world.events.push({ type: 'bosstelegraph', x: b.x, y: b.y });
+      } else if (b.step === 1 && b.timer <= 0) {
+        b.step = 2;
+        b.dashVX = Math.cos(b.dir) * 400;
+        b.dashVY = Math.sin(b.dir) * 400;
+        world.events.push({ type: 'charge', x: b.x, y: b.y });
+      } else if (b.step === 2) {
+        const hit = moveCircle(d, b, b.dashVX * dt, b.dashVY * dt);
+        if (hit || b.t <= 0) {
+          for (let i = 0; i < 10; i++) bossShoot(world, b, (i / 10) * Math.PI * 2, 170);
+          world.events.push({ type: 'slam', x: b.x, y: b.y });
+          endPattern(b);
+        }
+      }
+      break;
+    case 'lava':
+      if (b.step === 0) {
+        b.step = 1;
+        for (let i = 0; i < 5; i++) {
+          const hx = p.x + world.rng.float(-130, 130);
+          const hy = p.y + world.rng.float(-130, 130);
+          if (!solidAtPx(d, hx, hy)) {
+            world.hazards.push({ x: hx, y: hy, kind: 'lava', life: 7, r: 26 });
+          }
+        }
+        world.events.push({ type: 'hazardcast', x: b.x, y: b.y });
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    case 'spiral':
+      if (b.timer <= 0) {
+        b.timer = 0.075 * rate;
+        b.spin += 0.42;
+        bossShoot(world, b, b.spin, 165);
+        bossShoot(world, b, b.spin + Math.PI, 165);
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    case 'fan':
+      if (b.timer <= 0) {
+        b.timer = 0.55 * rate;
+        for (let i = 0; i < 7; i++) {
+          bossShoot(world, b, toPlayer + (i - 3) * 0.16, 230, { sprite: 'bullet_shard' });
+        }
+        b.step++;
+        world.events.push({ type: 'eshoot', x: b.x, y: b.y });
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    case 'ring':
+      if (b.timer <= 0) {
+        b.timer = 0.7 * rate;
+        const n = 26;
+        const gap = world.rng.int(0, n - 1);
+        for (let i = 0; i < n; i++) {
+          if (i === gap || i === (gap + 1) % n || i === (gap + 13) % n) continue;
+          bossShoot(world, b, (i / n) * Math.PI * 2, 140);
+        }
+        world.events.push({ type: 'eshoot', x: b.x, y: b.y });
+      }
+      if (b.t <= 0) endPattern(b);
+      break;
+    case 'dash':
+      if (b.step % 2 === 0) {
+        b.dir = toPlayer;
+        b.timer = 0.32 * rate;
+        b.step++;
+        world.events.push({ type: 'bosstelegraph', x: b.x, y: b.y });
+      } else if (b.timer <= 0) {
+        const hit = moveCircle(d, b, Math.cos(b.dir) * 430 * dt, Math.sin(b.dir) * 430 * dt);
+        b.dashLeft = (b.dashLeft ?? 0.38) - dt;
+        if (hit || b.dashLeft <= 0) {
+          b.dashLeft = 0.38;
+          b.step++;
+          for (let i = 0; i < 6; i++) bossShoot(world, b, (i / 6) * Math.PI * 2, 150);
+          if (b.step >= 4 || b.t <= 0) endPattern(b);
+        }
+      }
+      break;
+    default:
+      endPattern(b);
+  }
+
+  if (dist < b.radius + p.radius && b.hitCd <= 0) {
+    b.hitCd = 0.9;
+    damagePlayer(world, 2, b.x, b.y);
+  }
+}
+
+function endPattern(b) {
+  b.state = 'idle';
+  b.t = b.enraged ? 0.6 : 1.1;
+}
+
+// ------------------------------------------------------------- bullets -----
+function updateBullets(world, dt) {
+  const d = world.dungeon;
+  const p = world.player;
+  for (let i = world.bullets.length - 1; i >= 0; i--) {
+    const b = world.bullets[i];
+    b.life -= dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    let dead = b.life <= 0;
+
+    if (solidAtPx(d, b.x, b.y)) {
+      dead = true;
+      if (b.aoe) explode(world, b.x, b.y, b.aoe, b.aoeDmg);
+      else world.events.push({ type: 'spark', x: b.x, y: b.y });
+    }
+
+    if (!dead && b.friendly) {
+      const targets = world.boss ? [...world.enemies, world.boss] : world.enemies;
+      for (const e of targets) {
+        if (e.hp <= 0) continue;
+        if (b.hitSet && b.hitSet.has(e)) continue;
+        if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius) {
+          if (b.aoe) {
+            explode(world, b.x, b.y, b.aoe, b.aoeDmg);
+            damageEnemy(world, e, b.dmg, b.x - b.vx, b.y - b.vy);
+            dead = true;
+          } else {
+            damageEnemy(world, e, b.dmg, b.x - b.vx, b.y - b.vy);
+            if (b.pierce > 0) {
+              b.pierce--;
+              if (!b.hitSet) b.hitSet = new Set();
+              b.hitSet.add(e);
+            } else dead = true;
+          }
+          break;
+        }
+      }
+    } else if (!dead && !b.friendly) {
+      if (p.iframes <= 0 && p.dashT <= 0 &&
+          Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius) {
+        damagePlayer(world, b.dmg, b.x - b.vx, b.y - b.vy);
+        dead = true;
+      }
+    }
+
+    if (dead) world.bullets.splice(i, 1);
+  }
+}
+
+// ------------------------------------------------------------- pickups -----
+function updatePickups(world, dt) {
+  const p = world.player;
+  for (let i = world.pickups.length - 1; i >= 0; i--) {
+    const k = world.pickups[i];
+    k.t += dt;
+    k.x += k.vx * dt;
+    k.y += k.vy * dt;
+    k.vx *= Math.pow(0.01, dt);
+    k.vy *= Math.pow(0.01, dt);
+    if (solidAtPx(world.dungeon, k.x, k.y)) {
+      k.x -= k.vx * dt * 2;
+      k.y -= k.vy * dt * 2;
+      k.vx = 0;
+      k.vy = 0;
+    }
+    const dist = Math.hypot(p.x - k.x, p.y - k.y);
+    if (k.t > 0.25 && dist < 80 && k.type !== 'weapon') {
+      const a = Math.atan2(p.y - k.y, p.x - k.x);
+      k.vx += Math.cos(a) * 900 * dt;
+      k.vy += Math.sin(a) * 900 * dt;
+    }
+    if (dist < p.radius + 12 && k.t > 0.15) {
+      if (k.type === 'heart') {
+        if (p.hp >= p.maxHp) continue;
+        p.hp = Math.min(p.maxHp, p.hp + 1);
+      } else if (k.type === 'energy') {
+        p.energy = Math.min(p.maxEnergy, p.energy + 30);
+      } else if (k.type === 'coin') {
+        p.coins += 1;
+      } else if (k.type === 'weapon') {
+        if (k.t < 0.6) continue;
+        giveWeapon(world, k.weapon);
+      }
+      world.events.push({ type: 'pickup', x: k.x, y: k.y, kind: k.type });
+      world.pickups.splice(i, 1);
+    }
+  }
+}
+
+function updateHazards(world, dt) {
+  const p = world.player;
+  p.hazardCd = Math.max(0, p.hazardCd - dt);
+  for (let i = world.hazards.length - 1; i >= 0; i--) {
+    const h = world.hazards[i];
+    h.life -= dt;
+    if (h.life <= 0) {
+      world.hazards.splice(i, 1);
+      continue;
+    }
+    if (Math.hypot(p.x - h.x, p.y - h.y) < h.r + p.radius * 0.5) {
+      if (h.kind === 'lava') {
+        if (p.hazardCd <= 0) {
+          p.hazardCd = 0.9;
+          damagePlayer(world, 1, h.x, h.y);
+        }
+      } else if (h.kind === 'ice') {
+        p.slowT = 0.4;
+      }
+    }
+  }
+}
+
+function updateChests(world) {
+  const p = world.player;
+  for (const c of world.chests) {
+    if (c.opened) continue;
+    if (Math.hypot(p.x - c.x, p.y - c.y) < p.radius + 26) {
+      c.opened = true;
+      const pool = WEAPON_IDS.filter((w) => !p.weapons.includes(w));
+      const weapon = world.rng.pick(pool.length ? pool : WEAPON_IDS);
+      drop(world, c.x, c.y - 10, 'weapon', { weapon, t: -0.4 });
+      const coins = world.rng.int(3, 6);
+      for (let i = 0; i < coins; i++) drop(world, c.x, c.y, 'coin');
+      if (world.rng.chance(0.4)) drop(world, c.x, c.y, 'heart');
+      world.events.push({ type: 'chest', x: c.x, y: c.y });
+    }
+  }
+}
+
+// -------------------------------------------------------------- player -----
+function updatePlayer(world, input, dt) {
+  const p = world.player;
+  const d = world.dungeon;
+  p.fireCd = Math.max(0, p.fireCd - dt);
+  p.dashCd = Math.max(0, p.dashCd - dt);
+  p.iframes = Math.max(0, p.iframes - dt);
+  p.flash = Math.max(0, p.flash - dt);
+  p.slowT = Math.max(0, p.slowT - dt);
+  p.energy = Math.min(p.maxEnergy, p.energy + 4.5 * dt);
+
+  if (input.swap) {
+    if (p.weapons.length > 1) {
+      p.weaponIdx = (p.weaponIdx + 1) % p.weapons.length;
+      world.events.push({ type: 'swap' });
+    }
+  }
+
+  let mx = input.moveX, my = input.moveY;
+  const ml = Math.hypot(mx, my);
+  if (ml > 0) {
+    mx /= ml;
+    my /= ml;
+  }
+  p.moving = ml > 0;
+  if (p.moving) p.animT += dt;
+
+  if (Math.abs(mx) > Math.abs(my)) p.facing = mx > 0 ? 'side' : 'left';
+  else if (ml > 0) p.facing = my > 0 ? 'down' : 'up';
+
+  p.aim = Math.atan2(input.aimY - p.y, input.aimX - p.x);
+
+  if (input.dash && p.dashCd <= 0 && p.dashT <= 0) {
+    p.dashT = 0.18;
+    p.dashCd = 1.1;
+    p.dashDir = ml > 0 ? Math.atan2(my, mx) : p.aim;
+    world.events.push({ type: 'dash', x: p.x, y: p.y });
+  }
+
+  const slowMul = p.slowT > 0 ? 0.55 : 1;
+  if (p.dashT > 0) {
+    p.dashT -= dt;
+    moveCircle(d, p, Math.cos(p.dashDir) * 430 * dt, Math.sin(p.dashDir) * 430 * dt);
+    world.events.push({ type: 'dashtrail', x: p.x, y: p.y });
+  } else if (ml > 0) {
+    moveCircle(d, p, mx * p.speed * slowMul * dt, my * p.speed * slowMul * dt);
+  }
+
+  if (input.shoot) fireWeapon(world);
+}
+
+// -------------------------------------------------------------- update -----
+function updateWorld(world, input, dt) {
+  if (world.dead || world.won || world.advance) return;
+  dt = Math.min(dt, 0.033);
+  world.time += dt;
+
+  updatePlayer(world, input, dt);
+  for (const e of world.enemies.slice()) updateEnemy(world, e, dt);
+  if (world.boss) updateBoss(world, world.boss, dt);
+  updateBullets(world, dt);
+  updatePickups(world, dt);
+  updateHazards(world, dt);
+  updateChests(world);
+
+  if (!world.dungeon.boss && world.enemies.length === 0 && !world.portalOpen) {
+    world.portalOpen = true;
+    world.events.push({ type: 'portalopen' });
+  }
+
+  const p = world.player;
+  const exit = world.dungeon.exit;
+  if (world.portalOpen && Math.hypot(p.x - exit.x, p.y - exit.y) < 30) {
+    if (world.won) return;
+    world.advance = true;
+    world.events.push({ type: 'portal', x: exit.x, y: exit.y });
+  }
+}
+
+// ---- audio.js ----
+class AudioFX {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.muted = false;
+  }
+  ensure() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.16;
+    this.master.connect(this.ctx.destination);
+  }
+  resume() {
+    this.ensure();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.16;
+    return this.muted;
+  }
+  tone({ freq = 440, end = freq, dur = 0.1, type = 'square', vol = 1, delay = 0 }) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, end), t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(g).connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+  noise({ dur = 0.15, vol = 0.5, freq = 1000, delay = 0 }) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + delay;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = freq;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(filter).connect(g).connect(this.master);
+    src.start(t0);
+  }
+  play(name) {
+    if (!this.ctx || this.muted) return;
+    switch (name) {
+      case 'shoot': this.tone({ freq: 660, end: 220, dur: 0.07, type: 'square', vol: 0.35 }); break;
+      case 'smg': this.tone({ freq: 780, end: 300, dur: 0.045, type: 'square', vol: 0.22 }); break;
+      case 'shotgun': this.noise({ dur: 0.18, vol: 0.6, freq: 1400 }); this.tone({ freq: 200, end: 70, dur: 0.15, type: 'sawtooth', vol: 0.5 }); break;
+      case 'laser': this.tone({ freq: 1400, end: 500, dur: 0.12, type: 'sawtooth', vol: 0.3 }); break;
+      case 'rocket': this.noise({ dur: 0.25, vol: 0.4, freq: 900 }); this.tone({ freq: 160, end: 60, dur: 0.25, type: 'sawtooth', vol: 0.4 }); break;
+      case 'slash': this.noise({ dur: 0.09, vol: 0.35, freq: 3500 }); this.tone({ freq: 900, end: 1500, dur: 0.07, type: 'triangle', vol: 0.25 }); break;
+      case 'hit': this.tone({ freq: 300, end: 120, dur: 0.06, type: 'square', vol: 0.3 }); break;
+      case 'kill': this.noise({ dur: 0.14, vol: 0.4, freq: 800 }); this.tone({ freq: 220, end: 60, dur: 0.16, type: 'triangle', vol: 0.4 }); break;
+      case 'explosion': this.noise({ dur: 0.4, vol: 0.8, freq: 500 }); this.tone({ freq: 110, end: 40, dur: 0.35, type: 'sine', vol: 0.7 }); break;
+      case 'playerhit': this.tone({ freq: 180, end: 60, dur: 0.22, type: 'sawtooth', vol: 0.6 }); this.noise({ dur: 0.15, vol: 0.4, freq: 700 }); break;
+      case 'pickup': this.tone({ freq: 620, end: 940, dur: 0.08, type: 'sine', vol: 0.35 }); break;
+      case 'coin': this.tone({ freq: 990, end: 1320, dur: 0.06, type: 'square', vol: 0.2 }); break;
+      case 'weapon': this.tone({ freq: 440, end: 880, dur: 0.14, type: 'triangle', vol: 0.4 }); this.tone({ freq: 660, end: 1320, dur: 0.14, type: 'triangle', vol: 0.3, delay: 0.07 }); break;
+      case 'dash': this.noise({ dur: 0.12, vol: 0.25, freq: 2500 }); break;
+      case 'swap': this.tone({ freq: 500, end: 700, dur: 0.05, type: 'square', vol: 0.2 }); break;
+      case 'chest': this.tone({ freq: 523, dur: 0.1, type: 'triangle', vol: 0.35 }); this.tone({ freq: 659, dur: 0.1, type: 'triangle', vol: 0.35, delay: 0.09 }); this.tone({ freq: 784, dur: 0.16, type: 'triangle', vol: 0.35, delay: 0.18 }); break;
+      case 'portal': [523, 659, 784, 1047].forEach((f, i) => this.tone({ freq: f, dur: 0.14, type: 'sine', vol: 0.35, delay: i * 0.09 })); break;
+      case 'portalopen': this.tone({ freq: 392, end: 784, dur: 0.3, type: 'sine', vol: 0.35 }); break;
+      case 'bossroar': this.tone({ freq: 140, end: 45, dur: 0.7, type: 'sawtooth', vol: 0.7 }); this.noise({ dur: 0.5, vol: 0.4, freq: 400 }); break;
+      case 'bossdie': this.noise({ dur: 0.7, vol: 0.8, freq: 600 }); [220, 165, 110, 55].forEach((f, i) => this.tone({ freq: f, end: f * 0.7, dur: 0.3, type: 'sawtooth', vol: 0.4, delay: i * 0.12 })); break;
+      case 'enrage': this.tone({ freq: 90, end: 200, dur: 0.4, type: 'sawtooth', vol: 0.5 }); break;
+      case 'deflect': this.tone({ freq: 1200, end: 1800, dur: 0.06, type: 'square', vol: 0.25 }); break;
+      case 'gameover': [330, 262, 196, 131].forEach((f, i) => this.tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.4, delay: i * 0.22 })); break;
+      case 'victory': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone({ freq: f, dur: 0.25, type: 'triangle', vol: 0.4, delay: i * 0.13 })); break;
+      default: break;
+    }
+  }
+}
+
+// ---- game.js ----
+const S = 3; // sprite scale
+
+function hash2(x, y) {
+  let h = (x * 73856093) ^ (y * 19349663);
+  h = (h ^ (h >>> 13)) >>> 0;
+  return h;
+}
+
+class Game {
+  constructor(canvas, sprites, audio) {
+    this.cv = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.sprites = sprites;
+    this.audio = audio;
+    this.state = 'title';
+    this.world = null;
+    this.keys = new Set();
+    this.pressed = { dash: false, swap: false };
+    this.mouse = { x: VIEW_W / 2, y: VIEW_H / 2, down: false };
+    this.cam = { x: 0, y: 0 };
+    this.particles = [];
+    this.slashes = [];
+    this.shake = 0;
+    this.hurtFlash = 0;
+    this.banner = null;
+    this.transition = 0;
+    this.titleT = 0;
+    this.endT = 0;
+    this.swingT = 0;
+    this.swingAngle = 0;
+    this.bindInput();
+  }
+
+  // ------------------------------------------------------------- input ----
+  bindInput() {
+    window.addEventListener('keydown', (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+      this.audio.resume();
+      if (e.repeat) return;
+      this.keys.add(e.code);
+      if (e.code === 'Space') this.pressed.dash = true;
+      if (e.code === 'KeyQ' || e.code === 'Tab') this.pressed.swap = true;
+      if (e.code === 'KeyM') this.audio.toggleMute();
+      if (e.code === 'KeyP' && this.state === 'play') this.state = 'pause';
+      else if (e.code === 'KeyP' && this.state === 'pause') this.state = 'play';
+      if (e.code === 'Enter' && this.state === 'title') this.newRun();
+      if (e.code === 'KeyR' && (this.state === 'gameover' || this.state === 'victory')) this.newRun();
+      if (e.code === 'Enter' && (this.state === 'gameover' || this.state === 'victory')) this.newRun();
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.mouse.down = false;
+      if (this.state === 'play') this.state = 'pause';
+    });
+    const toCanvas = (e) => {
+      const r = this.cv.getBoundingClientRect();
+      this.mouse.x = ((e.clientX - r.left) / r.width) * VIEW_W;
+      this.mouse.y = ((e.clientY - r.top) / r.height) * VIEW_H;
+    };
+    this.cv.addEventListener('mousemove', toCanvas);
+    this.cv.addEventListener('mousedown', (e) => {
+      toCanvas(e);
+      this.audio.resume();
+      if (e.button === 0) {
+        this.mouse.down = true;
+        if (this.state === 'title') this.newRun();
+        else if (this.state === 'gameover' || this.state === 'victory') this.newRun();
+        else if (this.state === 'pause') this.state = 'play';
+      }
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.mouse.down = false;
+    });
+    this.cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // -------------------------------------------------------------- run -----
+  newRun() {
+    const urlSeed = new URLSearchParams(location.search).get('seed');
+    const seed = urlSeed !== null ? (parseInt(urlSeed, 10) >>> 0) : (Math.random() * 0xffffffff) >>> 0;
+    this.world = createWorld(seed);
+    this.world.player = createPlayer();
+    startFloor(this.world, 0);
+    this.particles = [];
+    this.slashes = [];
+    this.state = 'play';
+    this.endT = 0;
+    this.showBanner();
+    this.audio.play('portal');
+  }
+
+  showBanner() {
+    const w = this.world;
+    const biome = biomeOfFloor(w.floor);
+    this.banner = {
+      text: `${floorLabel(w.floor)}  ${biome.name}`,
+      sub: isBossFloor(w.floor) ? 'ЛОГОВО БОССА' : 'Зачисти этаж, чтобы открыть портал',
+      t: 2.6,
+    };
+  }
+
+  nextFloor() {
+    const w = this.world;
+    startFloor(w, w.floor + 1);
+    this.particles = [];
+    this.slashes = [];
+    this.showBanner();
+    if (isBossFloor(w.floor)) this.audio.play('bossroar');
+  }
+
+  // ------------------------------------------------------------ events ----
+  burst(x, y, color, n, speed = 120, size = 4, life = 0.4) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = speed * (0.3 + Math.random() * 0.7);
+      this.particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: life * (0.5 + Math.random() * 0.5), maxLife: life,
+        color, size: size * (0.6 + Math.random() * 0.8),
+      });
+    }
+  }
+
+  handleEvents() {
+    const w = this.world;
+    for (const ev of w.events) {
+      switch (ev.type) {
+        case 'shoot': {
+          const wid = ev.weapon;
+          this.audio.play(wid === 'smg' ? 'smg' : wid === 'shotgun' ? 'shotgun' : wid === 'laser' ? 'laser' : wid === 'rocket' ? 'rocket' : 'shoot');
+          if (wid === 'rocket') this.shake = Math.max(this.shake, 3);
+          break;
+        }
+        case 'slash':
+          this.audio.play('slash');
+          this.slashes.push({ x: ev.x, y: ev.y, angle: ev.angle, range: ev.range, arc: ev.arc, t: 0.16 });
+          this.swingT = 0.18;
+          this.swingAngle = ev.angle;
+          break;
+        case 'hit':
+          this.audio.play('hit');
+          this.burst(ev.x, ev.y, ev.boss ? '#ffd97a' : '#ff8a8a', 4, 100, 3, 0.25);
+          break;
+        case 'kill':
+          this.audio.play('kill');
+          this.burst(ev.x, ev.y, '#c0c8e0', 12, 150, 4, 0.5);
+          break;
+        case 'explosion':
+          this.audio.play('explosion');
+          this.shake = Math.max(this.shake, 9);
+          this.burst(ev.x, ev.y, '#ffb347', 26, 240, 6, 0.55);
+          this.burst(ev.x, ev.y, '#ff5a3c', 14, 140, 8, 0.4);
+          break;
+        case 'playerhit':
+          this.audio.play('playerhit');
+          this.shake = Math.max(this.shake, 7);
+          this.hurtFlash = 0.4;
+          this.burst(ev.x, ev.y, '#ff5a5a', 10, 160, 4, 0.4);
+          break;
+        case 'pickup':
+          this.audio.play(ev.kind === 'coin' ? 'coin' : ev.kind === 'weapon' ? 'weapon' : 'pickup');
+          break;
+        case 'chest': this.audio.play('chest'); this.burst(ev.x, ev.y, '#ffd97a', 14, 130, 4, 0.5); break;
+        case 'dash': this.audio.play('dash'); break;
+        case 'dashtrail':
+          this.particles.push({ x: ev.x, y: ev.y, vx: 0, vy: 0, life: 0.22, maxLife: 0.22, color: '#73eff7', size: 9 });
+          break;
+        case 'swap': this.audio.play('swap'); break;
+        case 'portalopen': this.audio.play('portalopen'); break;
+        case 'portal': this.audio.play('portal'); break;
+        case 'bossdie':
+          this.audio.play('bossdie');
+          this.shake = Math.max(this.shake, 14);
+          this.burst(ev.x, ev.y, '#ffd97a', 40, 260, 7, 0.9);
+          this.burst(ev.x, ev.y, '#b77bff', 24, 180, 6, 0.8);
+          break;
+        case 'enrage': this.audio.play('enrage'); this.burst(ev.x, ev.y, '#ff5a3c', 20, 200, 5, 0.6); break;
+        case 'bosscast': break;
+        case 'bosstelegraph': this.burst(ev.x, ev.y, '#ffde59', 8, 90, 4, 0.4); break;
+        case 'slam': this.audio.play('explosion'); this.shake = Math.max(this.shake, 10); this.burst(ev.x, ev.y, '#c8b89a', 20, 220, 5, 0.5); break;
+        case 'summon': this.burst(ev.x, ev.y, '#b77bff', 10, 110, 4, 0.5); break;
+        case 'hazardcast': this.audio.play('enrage'); break;
+        case 'deflect': this.audio.play('deflect'); this.burst(ev.x, ev.y, '#73eff7', 5, 120, 3, 0.3); break;
+        case 'spark': this.burst(ev.x, ev.y, '#aab4d4', 3, 70, 2, 0.2); break;
+        case 'eshoot': break;
+        case 'charge': break;
+        case 'gameover': this.audio.play('gameover'); break;
+        case 'floor': break;
+        default: break;
+      }
+    }
+    w.events.length = 0;
+  }
+
+  // ------------------------------------------------------------ update ----
+  update(dt) {
+    this.titleT += dt;
+    this.shake = Math.max(0, this.shake - dt * 26);
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt);
+    this.swingT = Math.max(0, this.swingT - dt);
+    if (this.banner) {
+      this.banner.t -= dt;
+      if (this.banner.t <= 0) this.banner = null;
+    }
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.pow(0.02, dt);
+      p.vy *= Math.pow(0.02, dt);
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.slashes.length - 1; i >= 0; i--) {
+      this.slashes[i].t -= dt;
+      if (this.slashes[i].t <= 0) this.slashes.splice(i, 1);
+    }
+
+    if (this.state === 'transition') {
+      this.transition -= dt;
+      if (this.transition <= 0) {
+        this.nextFloor();
+        this.state = 'play';
+      }
+      return;
+    }
+    if (this.state !== 'play') return;
+
+    const w = this.world;
+    const k = this.keys;
+    const input = {
+      moveX: (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0),
+      moveY: (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0),
+      aimX: this.mouse.x + this.cam.x,
+      aimY: this.mouse.y + this.cam.y,
+      shoot: this.mouse.down || k.has('KeyJ'),
+      dash: this.pressed.dash,
+      swap: this.pressed.swap,
+    };
+    this.pressed.dash = false;
+    this.pressed.swap = false;
+
+    updateWorld(w, input, dt);
+    this.handleEvents();
+
+    // camera
+    const dw = w.dungeon.w * TILE, dh = w.dungeon.h * TILE;
+    const tx = Math.max(0, Math.min(dw - VIEW_W, w.player.x - VIEW_W / 2));
+    const ty = Math.max(0, Math.min(dh - VIEW_H, w.player.y - VIEW_H / 2));
+    const lerp = 1 - Math.pow(0.0001, dt);
+    this.cam.x += (tx - this.cam.x) * lerp;
+    this.cam.y += (ty - this.cam.y) * lerp;
+
+    if (w.won) {
+      this.endT += dt;
+      if (this.endT > 1.4) {
+        this.state = 'victory';
+        this.audio.play('victory');
+      }
+    } else if (w.dead) {
+      this.endT += dt;
+      if (this.endT > 1.2) this.state = 'gameover';
+    } else if (w.advance) {
+      this.state = 'transition';
+      this.transition = 0.7;
+    }
+  }
+
+  // ------------------------------------------------------------ render ----
+  spr(name, x, y, scale = S, rot = 0, flipY = false, alpha = 1) {
+    const img = this.sprites[name];
+    if (!img) return;
+    const ctx = this.ctx;
+    const w = img.width * scale, h = img.height * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    if (flipY) ctx.scale(1, -1);
+    if (alpha !== 1) ctx.globalAlpha = alpha;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  render() {
+    const ctx = this.ctx;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0d0e1a';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    if (this.state === 'title') {
+      this.renderTitle();
+      return;
+    }
+    const w = this.world;
+    if (!w) return;
+
+    ctx.save();
+    const sx = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+    const sy = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+    ctx.translate(-Math.round(this.cam.x) + sx, -Math.round(this.cam.y) + sy);
+
+    this.renderTiles();
+    this.renderHazards();
+    this.renderPortal();
+    this.renderChests();
+    this.renderPickups();
+    this.renderEntities();
+    this.renderBullets();
+    this.renderSlashes();
+    this.renderParticles();
+    ctx.restore();
+
+    this.renderHUD();
+    this.renderOverlays();
+  }
+
+  renderTiles() {
+    const ctx = this.ctx;
+    const d = this.world.dungeon;
+    const biome = biomeOfFloor(this.world.floor).id;
+    const x0 = Math.max(0, Math.floor(this.cam.x / TILE) - 1);
+    const y0 = Math.max(0, Math.floor(this.cam.y / TILE) - 1);
+    const x1 = Math.min(d.w - 1, Math.ceil((this.cam.x + VIEW_W) / TILE) + 1);
+    const y1 = Math.min(d.h - 1, Math.ceil((this.cam.y + VIEW_H) / TILE) + 1);
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        const t = tileAt(d, tx, ty);
+        const px = tx * TILE, py = ty * TILE;
+        if (t === WALL) {
+          const nearFloor = tileAt(d, tx, ty + 1) !== WALL || tileAt(d, tx, ty - 1) !== WALL ||
+            tileAt(d, tx + 1, ty) !== WALL || tileAt(d, tx - 1, ty) !== WALL;
+          if (nearFloor) this.spr(`tile_${biome}_wall`, px + TILE / 2, py + TILE / 2);
+        } else {
+          const h = hash2(tx, ty) % 10;
+          const v = h < 7 ? 0 : h < 9 ? 1 : 2;
+          this.spr(`tile_${biome}_floor${v}`, px + TILE / 2, py + TILE / 2);
+          if (t === PILLAR) this.spr(`tile_${biome}_pillar`, px + TILE / 2, py + TILE / 2);
+        }
+      }
+    }
+  }
+
+  renderHazards() {
+    const f = Math.floor(this.world.time * 4) % 2;
+    for (const h of this.world.hazards) {
+      const a = h.life < 1 ? h.life : 1;
+      this.spr(`hazard_${h.kind}_${f}`, h.x, h.y, S * 1.7, 0, false, 0.85 * a);
+    }
+  }
+
+  renderPortal() {
+    const w = this.world;
+    const e = w.dungeon.exit;
+    if (w.dungeon.boss && !w.portalOpen && w.boss) return;
+    const f = Math.floor(w.time * 5) % 2;
+    const alpha = w.portalOpen ? 1 : 0.22;
+    const pulse = w.portalOpen ? 1 + Math.sin(w.time * 4) * 0.08 : 0.8;
+    this.spr(`portal_${f}`, e.x, e.y, S * 1.4 * pulse, 0, false, alpha);
+    if (w.portalOpen && Math.random() < 0.15) {
+      this.particles.push({
+        x: e.x + (Math.random() - 0.5) * 30, y: e.y + 14,
+        vx: 0, vy: -40, life: 0.6, maxLife: 0.6, color: '#c88aff', size: 3,
+      });
+    }
+  }
+
+  renderChests() {
+    for (const c of this.world.chests) {
+      this.spr('shadow', c.x, c.y + 16);
+      this.spr(c.opened ? 'chest_open' : 'chest_closed', c.x, c.y);
+    }
+  }
+
+  renderPickups() {
+    const w = this.world;
+    for (const k of w.pickups) {
+      const bob = Math.sin((w.time + k.t) * 5) * 3;
+      if (k.type === 'weapon') {
+        this.spr('shadow', k.x, k.y + 12);
+        this.spr(WEAPONS[k.weapon].sprite, k.x, k.y + bob - 4, S, -0.5);
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.globalAlpha = 0.5 + Math.sin(w.time * 5) * 0.2;
+        ctx.strokeStyle = '#ffd97a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(k.x - 22, k.y - 22 + bob, 44, 44);
+        ctx.restore();
+      } else {
+        const name = k.type === 'heart' ? 'pickup_heart' : k.type === 'energy' ? 'pickup_energy' : 'pickup_coin';
+        this.spr(name, k.x, k.y + bob, 2);
+      }
+    }
+  }
+
+  drawEntitySprite(e, name, scale, yOff = -10) {
+    const ctx = this.ctx;
+    const bob = Math.sin(e.animT * 6) * 2;
+    this.spr('shadow', e.x, e.y + e.radius * 0.8, scale / S);
+    if (e.flash > 0) ctx.filter = 'brightness(2.6)';
+    const telegraph = (e.state === 'telegraph' || (e.kind === 'boss' && e.state === 'charge' && e.step === 1) ||
+      (e.kind === 'boss' && e.state === 'dash' && e.step % 2 === 1));
+    if (telegraph && Math.floor(e.animT * 12) % 2 === 0) ctx.filter = 'brightness(1.8) sepia(0.5)';
+    this.spr(name, e.x, e.y + yOff + bob, scale);
+    ctx.filter = 'none';
+    if (e.elite) {
+      ctx.save();
+      ctx.strokeStyle = '#ffd97a';
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y + 4, e.radius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (e.kind !== 'boss' && e.hp < e.maxHp) {
+      const bw = 34;
+      ctx.fillStyle = '#1a1c2c';
+      ctx.fillRect(e.x - bw / 2, e.y - e.radius - 22, bw, 5);
+      ctx.fillStyle = e.elite ? '#ffd97a' : '#ff5a5a';
+      ctx.fillRect(e.x - bw / 2 + 1, e.y - e.radius - 21, (bw - 2) * Math.max(0, e.hp / e.maxHp), 3);
+    }
+  }
+
+  renderEntities() {
+    const w = this.world;
+    const list = [...w.enemies];
+    if (w.boss) list.push(w.boss);
+    list.push(w.player);
+    list.sort((a, b) => a.y - b.y);
+    for (const e of list) {
+      if (e === w.player) this.renderPlayer();
+      else if (e.kind === 'boss') this.drawEntitySprite(e, e.sprite, 4, -18);
+      else this.drawEntitySprite(e, e.sprite, S, -10);
+    }
+  }
+
+  renderPlayer() {
+    const ctx = this.ctx;
+    const p = this.world.player;
+    const w = this.world;
+    const frame = p.moving ? Math.floor(p.animT * 8) % 2 : 0;
+    const blink = p.iframes > 0 && Math.floor(w.time * 14) % 2 === 0;
+    const alpha = blink ? 0.45 : 1;
+
+    this.spr('shadow', p.x, p.y + 12);
+    if (p.flash > 0) ctx.filter = 'brightness(2.2)';
+    this.spr(`player_${p.facing}_${frame}`, p.x, p.y - 10, S, 0, false, alpha);
+    ctx.filter = 'none';
+
+    // weapon in hands
+    const wpn = WEAPONS[p.weapons[p.weaponIdx]];
+    const aim = p.aim;
+    const flipY = Math.cos(aim) < 0;
+    let rot = aim;
+    let dist = 17;
+    if (wpn.kind === 'melee') {
+      if (this.swingT > 0) {
+        const prog = 1 - this.swingT / 0.18;
+        rot = this.swingAngle - wpn.arc / 2 + wpn.arc * prog;
+        dist = 26;
+      } else {
+        rot = aim - 0.6;
+        dist = 14;
+      }
+      this.spr(wpn.sprite, p.x + Math.cos(rot) * dist, p.y + Math.sin(rot) * dist - 6, 2.4, rot + Math.PI / 4, false, alpha);
+    } else {
+      this.spr(wpn.sprite, p.x + Math.cos(aim) * dist, p.y + Math.sin(aim) * dist - 4, 2, aim, flipY, alpha);
+    }
+
+    if (p.slowT > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = '#73eff7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + 4, p.radius + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  renderBullets() {
+    for (const b of this.world.bullets) {
+      const rot = b.rotate ? b.angle + Math.PI / 2 : b.sprite === 'bullet_shard' ? b.angle + Math.PI / 2 : 0;
+      this.spr(b.sprite, b.x, b.y, b.rotate ? 2.4 : 2.2, rot);
+    }
+  }
+
+  renderSlashes() {
+    const ctx = this.ctx;
+    for (const s of this.slashes) {
+      const a = s.t / 0.16;
+      ctx.save();
+      ctx.globalAlpha = a * 0.75;
+      ctx.strokeStyle = '#fff2c8';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.range * (1.1 - a * 0.25), s.angle - s.arc / 2, s.angle + s.arc / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  renderParticles() {
+    const ctx = this.ctx;
+    for (const p of this.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      const s = p.size;
+      ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // --------------------------------------------------------------- HUD ----
+  renderHUD() {
+    const ctx = this.ctx;
+    const w = this.world;
+    const p = w.player;
+
+    // hearts
+    for (let i = 0; i < p.maxHp; i++) {
+      const x = 26 + (i % 12) * 27, y = 26 + Math.floor(i / 12) * 24;
+      if (i < p.hp) this.spr('pickup_heart', x, y, 2);
+      else {
+        ctx.save();
+        ctx.filter = 'brightness(0.4)';
+        this.spr('pickup_heart', x, y, 2);
+        ctx.restore();
+      }
+    }
+    // energy
+    ctx.fillStyle = '#1a1c2c';
+    ctx.fillRect(14, 44, 164, 12);
+    ctx.fillStyle = '#41a6f6';
+    ctx.fillRect(16, 46, 160 * (p.energy / p.maxEnergy), 8);
+    ctx.strokeStyle = '#73eff7';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(14.5, 44.5, 163, 11);
+    // coins
+    this.spr('pickup_coin', 24, 74, 1.8);
+    this.text(String(p.coins), 40, 79, 16, '#ffd97a', 'left');
+
+    // floor label
+    this.text(`${floorLabel(w.floor)} · ${biomeOfFloor(w.floor).name}`, VIEW_W / 2, 22, 15, '#aab4d4', 'center');
+    this.text(`seed ${w.seed}`, VIEW_W / 2, 40, 10, '#5a6180', 'center');
+
+    // weapon slots
+    for (let i = 0; i < 2; i++) {
+      const x = 16 + i * 66, y = VIEW_H - 76;
+      ctx.fillStyle = i === p.weaponIdx ? 'rgba(65,166,246,0.25)' : 'rgba(20,22,38,0.7)';
+      ctx.fillRect(x, y, 60, 60);
+      ctx.strokeStyle = i === p.weaponIdx ? '#73eff7' : '#3a4060';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, 58, 58);
+      const wid = p.weapons[i];
+      if (wid) this.spr(WEAPONS[wid].sprite, x + 30, y + 30, 2.6);
+    }
+    const cur = WEAPONS[p.weapons[p.weaponIdx]];
+    this.text(cur.name, 16, VIEW_H - 84, 13, '#e8ecff', 'left');
+    this.text('q — смена', 150, VIEW_H - 22, 11, '#5a6180', 'left');
+
+    // dash cooldown
+    const ready = p.dashCd <= 0;
+    ctx.fillStyle = ready ? '#73eff7' : '#3a4060';
+    ctx.fillRect(16, VIEW_H - 96, 124 * (ready ? 1 : 1 - p.dashCd / 1.1), 4);
+    this.text('рывок [space]', 16, VIEW_H - 102, 10, ready ? '#73eff7' : '#5a6180', 'left');
+
+    // boss bar
+    if (w.boss) {
+      const b = w.boss;
+      const bw = 420;
+      const x = VIEW_W / 2 - bw / 2, y = 54;
+      this.text(b.name + (b.enraged ? '  ·  В ЯРОСТИ' : ''), VIEW_W / 2, y - 4, 14, b.enraged ? '#ff5a3c' : '#e8ecff', 'center');
+      ctx.fillStyle = 'rgba(15,16,26,0.8)';
+      ctx.fillRect(x, y + 4, bw, 14);
+      ctx.fillStyle = b.enraged ? '#ff5a3c' : '#b13e53';
+      ctx.fillRect(x + 2, y + 6, (bw - 4) * Math.max(0, b.hp / b.maxHp), 10);
+      ctx.strokeStyle = '#e8ecff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, y + 4.5, bw - 1, 13);
+    }
+
+    this.renderMinimap();
+
+    if (this.banner) {
+      const a = Math.min(1, this.banner.t / 0.5);
+      ctx.save();
+      ctx.globalAlpha = a;
+      this.text(this.banner.text, VIEW_W / 2, VIEW_H / 2 - 60, 34, '#e8ecff', 'center', true);
+      this.text(this.banner.sub, VIEW_W / 2, VIEW_H / 2 - 28, 15, '#aab4d4', 'center');
+      ctx.restore();
+    }
+
+    if (this.hurtFlash > 0) {
+      ctx.fillStyle = `rgba(180,30,40,${this.hurtFlash * 0.35})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    if (p.hp <= 2 && !w.dead) {
+      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H / 3, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75);
+      g.addColorStop(0, 'rgba(120,10,20,0)');
+      g.addColorStop(1, `rgba(120,10,20,${0.25 + Math.sin(w.time * 5) * 0.1})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+  }
+
+  renderMinimap() {
+    const ctx = this.ctx;
+    const w = this.world;
+    const d = w.dungeon;
+    const sc = 3;
+    const mw = d.w * sc, mh = d.h * sc;
+    const ox = VIEW_W - mw - 14, oy = 14;
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = 'rgba(13,14,26,0.85)';
+    ctx.fillRect(ox - 3, oy - 3, mw + 6, mh + 6);
+    for (let ty = 0; ty < d.h; ty++) {
+      for (let tx = 0; tx < d.w; tx++) {
+        const t = d.tiles[ty * d.w + tx];
+        if (t === WALL) continue;
+        ctx.fillStyle = t === PILLAR ? '#3a4060' : '#565d80';
+        ctx.fillRect(ox + tx * sc, oy + ty * sc, sc, sc);
+      }
+    }
+    const dot = (x, y, color, s = 3) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(ox + (x / TILE) * sc - s / 2, oy + (y / TILE) * sc - s / 2, s, s);
+    };
+    for (const c of w.chests) if (!c.opened) dot(c.x, c.y, '#ffd97a');
+    for (const e of w.enemies) dot(e.x, e.y, '#ff5a5a', 2);
+    if (w.boss) dot(w.boss.x, w.boss.y, '#ff5a3c', 5);
+    dot(d.exit.x, d.exit.y, w.portalOpen ? '#c88aff' : '#5a6180', 4);
+    dot(w.player.x, w.player.y, '#ffffff', 4);
+    ctx.restore();
+  }
+
+  text(str, x, y, size, color, align = 'left', bold = false) {
+    const ctx = this.ctx;
+    ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", monospace`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0d0e1a';
+    ctx.fillText(str, x + 2, y + 2);
+    ctx.fillStyle = color;
+    ctx.fillText(str, x, y);
+  }
+
+  renderOverlays() {
+    const ctx = this.ctx;
+    const w = this.world;
+    if (this.state === 'transition') {
+      const a = 1 - this.transition / 0.7;
+      ctx.fillStyle = `rgba(8,9,16,${Math.min(1, a * 1.6)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      this.text('спуск глубже...', VIEW_W / 2, VIEW_H / 2, 20, '#8a93b8', 'center');
+    } else if (this.state === 'pause') {
+      ctx.fillStyle = 'rgba(8,9,16,0.7)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      this.text('ПАУЗА', VIEW_W / 2, VIEW_H / 2 - 20, 36, '#e8ecff', 'center', true);
+      this.text('P или клик — продолжить', VIEW_W / 2, VIEW_H / 2 + 22, 15, '#aab4d4', 'center');
+    } else if (this.state === 'gameover' || this.state === 'victory') {
+      const win = this.state === 'victory';
+      ctx.fillStyle = win ? 'rgba(20,16,40,0.85)' : 'rgba(26,8,12,0.85)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      this.text(win ? 'ПОБЕДА!' : 'ТЫ ПАЛ', VIEW_W / 2, VIEW_H / 2 - 90, 48, win ? '#ffd97a' : '#ff5a5a', 'center', true);
+      this.text(win ? 'Все три глубины очищены' : 'Глубины забрали ещё одного героя', VIEW_W / 2, VIEW_H / 2 - 44, 16, '#aab4d4', 'center');
+      const stats = [
+        `этаж: ${floorLabel(w.floor)} / ${floorLabel(TOTAL_FLOORS - 1)}`,
+        `убийств: ${w.kills}`,
+        `монет: ${w.player.coins}`,
+        `время: ${Math.floor(w.time / 60)}:${String(Math.floor(w.time % 60)).padStart(2, '0')}`,
+        `seed: ${w.seed}`,
+      ];
+      stats.forEach((s, i) => this.text(s, VIEW_W / 2, VIEW_H / 2 + i * 24, 15, '#e8ecff', 'center'));
+      const blink = Math.floor(this.titleT * 2) % 2 === 0;
+      if (blink) this.text('R / Enter — новый забег', VIEW_W / 2, VIEW_H / 2 + 150, 17, '#73eff7', 'center');
+    }
+  }
+
+  renderTitle() {
+    const ctx = this.ctx;
+    const t = this.titleT;
+    // ambient background tiles
+    for (let y = 0; y < VIEW_H; y += TILE) {
+      for (let x = 0; x < VIEW_W; x += TILE) {
+        const h = hash2(x, y) % 10;
+        this.spr(`tile_crypt_floor${h < 7 ? 0 : h < 9 ? 1 : 2}`, x + TILE / 2, y + TILE / 2, S, 0, false, 0.35);
+      }
+    }
+    const f = Math.floor(t * 5) % 2;
+    this.spr(`portal_${f}`, VIEW_W / 2, 170, 6 + Math.sin(t * 3) * 0.4);
+    this.spr('player_down_0', VIEW_W / 2 - 130, 190 + Math.sin(t * 2) * 4, 4);
+    this.spr('boss_king', VIEW_W / 2 + 140, 185 + Math.sin(t * 2 + 1) * 4, 3.4);
+
+    this.text('EMBER DEPTHS', VIEW_W / 2, 280, 52, '#ffd97a', 'center', true);
+    this.text('рогалик-шутер в духе Soul Knight', VIEW_W / 2, 320, 17, '#aab4d4', 'center');
+
+    const lines = [
+      'WASD / стрелки — движение · мышь — прицел · ЛКМ / J — огонь',
+      'SPACE — рывок (неуязвимость) · Q — смена оружия · P — пауза · M — звук',
+      '3 локации · 9 этажей · 6 видов оружия · 3 босса',
+      'Зачисти этаж → войди в портал. Сундуки дают новое оружие.',
+    ];
+    lines.forEach((s, i) => this.text(s, VIEW_W / 2, 370 + i * 26, 14, '#8a93b8', 'center'));
+
+    BIOMES.forEach((b, i) => {
+      const x = VIEW_W / 2 + (i - 1) * 200;
+      this.text(b.name, x, 500, 14, b.tint, 'center');
+      this.spr(b.boss.sprite, x, 540, 2.2);
+    });
+
+    if (Math.floor(t * 2) % 2 === 0) {
+      this.text('Enter или клик — начать забег', VIEW_W / 2, 585, 18, '#73eff7', 'center', true);
+    }
+  }
+}
+
+// ---- main.js ----
+async function loadSprites() {
+  let sources;
+  if (window.__EMBEDDED_SPRITES__) {
+    sources = Object.entries(window.__EMBEDDED_SPRITES__);
+  } else {
+    const res = await fetch('assets/sprites/manifest.json');
+    const names = await res.json();
+    sources = names.map((name) => [name, `assets/sprites/${name}.png`]);
+  }
+  const entries = await Promise.all(sources.map(async ([name, src]) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return [name, img];
+  }));
+  return Object.fromEntries(entries);
+}
+
+async function boot() {
+  const canvas = document.getElementById('game');
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  const loading = document.getElementById('loading');
+  try {
+    const sprites = await loadSprites();
+    loading.remove();
+    const game = new Game(canvas, sprites, new AudioFX());
+    window.__game = game;
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      game.update(dt);
+      game.render();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  } catch (err) {
+    loading.textContent = 'Ошибка загрузки: ' + err.message + ' (запусти через локальный сервер, не file://)';
+    console.error(err);
+  }
+}
+
+boot();
+})();
+</script>
+</body>
+</html>

@@ -33,14 +33,21 @@
 
 ## Запуск
 
-Нужен любой статический сервер (ES-модули не работают с `file://`):
+**Вариант 1 — играть онлайн, ничего не устанавливая:**
+👉 **https://krutishartemovich.github.io/ember-depths/** (GitHub Pages)
 
-```bash
-python3 -m http.server 8080
-# открой http://localhost:8080
-```
+**Вариант 2 — один файл, двойной клик:**
+открой `dist/ember-depths.html` — вся игра, спрайты и звук внутри одного
+HTML-файла, работает офлайн без сервера. Пересобрать после изменений:
+`python3 tools/build_standalone.py` (или `npm run build`).
 
-или `npm start`. Определённый уровень: `http://localhost:8080/?seed=777`.
+**Вариант 3 — локальный сервер с автооткрытием браузера:**
+- Windows: двойной клик по `start.bat` (нужен [Python](https://python.org))
+- macOS / Linux: `./start.sh`
+- любая ОС: `python3 play.py` (или `npm start`)
+
+Лаунчер сам найдёт свободный порт и откроет браузер. Остановка — Ctrl+C.
+Определённый уровень: `http://localhost:8080/?seed=777`.
 
 ## Управление
 
@@ -91,8 +98,11 @@ js/game.js            рендер, HUD, экраны, ввод
 js/audio.js           WebAudio-синтез эффектов
 js/main.js            загрузка спрайтов, игровой цикл
 tools/generate_sprites.py  генератор всего пиксель-арта
+tools/build_standalone.py    сборка однофайловой офлайн-версии
+play.py / start.bat / start.sh  лаунчеры (сервер + браузер)
 tests/smoke.mjs       тесты логики
 assets/sprites/       сгенерированные PNG + manifest.json
+dist/ember-depths.html    офлайн-сборка (один файл)
 ```
 
 ## Лицензия
