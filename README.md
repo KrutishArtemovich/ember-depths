@@ -42,12 +42,49 @@ HTML-файла, работает офлайн без сервера. Перес
 `python3 tools/build_standalone.py` (или `npm run build`).
 
 **Вариант 3 — локальный сервер с автооткрытием браузера:**
-- Windows: двойной клик по `start.bat` (нужен [Python](https://python.org))
-- macOS / Linux: `./start.sh`
+- Windows: двойной клик по `start.bat` — если Python не установлен, откроется
+  однофайловая версия из `dist/`, игра всё равно запустится
+- macOS: двойной клик по `play.command` (если копировал файлы не через `git clone`,
+  а вручную — один раз выполни `chmod +x play.command`)
+- Linux: `./start.sh`
 - любая ОС: `python3 play.py` (или `npm start`)
 
 Лаунчер сам найдёт свободный порт и откроет браузер. Остановка — Ctrl+C.
 Определённый уровень: `http://localhost:8080/?seed=777`.
+
+**Вариант 4 — ярлык на рабочем столе (двойной клик вместо терминала):**
+
+```bash
+python3 tools/make_shortcut.py      # или: npm run shortcut  /  ./make-shortcut.sh
+```
+
+- **Windows**: дважды кликни `make-shortcut.bat` — Python для создания ярлыка не нужен.
+- **Linux**: создаётся `ember-depths.desktop` на рабочем столе (плюс копия в меню
+  приложений) и иконка. В GNOME после создания кликни ПКМ → *Allow Launching*.
+- **macOS**: создаётся `Ember Depths.command` на рабочем столе.
+
+Полезные флаги:
+
+```bash
+python3 tools/make_shortcut.py --mode offline  # ярлык сразу на dist/ember-depths.html
+python3 tools/make_shortcut.py --dest ~/Игры   # в другую папку
+python3 tools/make_shortcut.py --remove        # удалить ярлык
+```
+
+Повторный двойной клик по ярлыку не поднимает второй сервер, а просто заново
+открывает браузер у уже запущенной игры.
+
+Флаги лаунчера (`python3 play.py --help`):
+
+| Флаг | Что делает |
+|---|---|
+| `-p, --port N` | порт (по умолчанию 8080, при занятом — ближайший свободный) |
+| `--seed N` | открыть игру с фиксированным seed (детерминированный забег) |
+| `--no-browser` | только сервер, браузер не открывать |
+| `--host 0.0.0.0` | дать доступ другим устройствам в локальной сети |
+| `--stop` | остановить сервер, поднятый лаунчером |
+| `--print-url` | вывести только адрес (для скриптов) |
+
 
 ## Управление
 
@@ -99,7 +136,9 @@ js/audio.js           WebAudio-синтез эффектов
 js/main.js            загрузка спрайтов, игровой цикл
 tools/generate_sprites.py  генератор всего пиксель-арта
 tools/build_standalone.py    сборка однофайловой офлайн-версии
-play.py / start.bat / start.sh  лаунчеры (сервер + браузер)
+tools/make_shortcut.py     ярлык на рабочий стол (Linux / Windows / macOS)
+play.py / start.bat / start.sh / play.command  лаунчеры (сервер + браузер)
+make-shortcut.bat / make-shortcut.sh  обёртки для создания ярлыка
 tests/smoke.mjs       тесты логики
 assets/sprites/       сгенерированные PNG + manifest.json
 dist/ember-depths.html    офлайн-сборка (один файл)

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "python3 play.py",
+    "stop": "python3 play.py --stop",
+    "shortcut": "python3 tools/make_shortcut.py",
     "test": "node tests/smoke.mjs",
     "sprites": "python3 tools/generate_sprites.py",
     "build": "python3 tools/build_standalone.py"
